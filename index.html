@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light only">
   <title>Grow Log</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -26,6 +26,7 @@
     #photo-dropzone.drag-over{background-color:#f3e8ff;border-color:#9333ea;box-shadow:0 0 0 3px rgba(147,51,234,.2);}
     body { font-family: 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; background-color: #f8fafc; color: #1e293b; }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04); }
+    html.typing header { position: static; } /* 휴대폰에서 글 쓰는 동안 위쪽 메뉴가 화면을 가리지 않게 */
     @page { size: A4; margin: 10mm; }
     @media print {
       html { font-size: 11px !important; }
@@ -1062,6 +1063,22 @@
     $('toast-container').appendChild(t);
     setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(8px)'; setTimeout(() => t.remove(), 300); }, 3200);
   }
+
+  // 휴대폰: 자판이 올라오면 남은 화면의 가운데로 입력하는 칸을 옮김
+  (function () {
+    const vv = window.visualViewport; if (!vv || !matchMedia('(pointer: coarse)').matches) return;
+    const field = () => { const a = document.activeElement; return a && a.matches('textarea, input:not([type=file]):not([type=date]):not([type=time])') && !a.closest('.fixed') ? a : null; };
+    const show = () => {
+      const a = field(); if (!a) return;
+      const r = a.getBoundingClientRect(), gap = Math.max(24, (vv.height - r.height) / 2); // 칸이 화면보다 크면 윗부분을 보여 줌
+      window.scrollBy({ top: r.top - vv.offsetTop - gap, behavior: 'smooth' });
+    };
+    let timer = 0, h = vv.height;
+    const later = () => { clearTimeout(timer); timer = setTimeout(show, 150); };
+    document.addEventListener('focusin', () => { document.documentElement.classList.toggle('typing', !!field()); if (field()) later(); });
+    document.addEventListener('focusout', () => setTimeout(() => document.documentElement.classList.toggle('typing', !!field()), 0));
+    vv.addEventListener('resize', () => { if (vv.height < h - 100) later(); h = vv.height; }); // 많이 줄었으면 자판이 올라온 것
+  })();
 
   // 사진 끌어다 놓기·붙여넣기, 사진 보기 키보드
   (function () {
