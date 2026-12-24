@@ -27,6 +27,13 @@
     body { font-family: 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; background-color: #f8fafc; color: #1e293b; }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04); }
     html.typing header { position: static; } /* 휴대폰에서 글 쓰는 동안 위쪽 메뉴가 화면을 가리지 않게 */
+    /* 휴대폰: 글쓰기 버튼을 화면 아래에 크게 늘 보이게 (글 쓰는 동안은 숨김) */
+    @media screen and (max-width: 639px) {
+      #write-btn { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; justify-content: center; padding: 14px; font-size: 17px; border-radius: 16px; box-shadow: 0 6px 20px rgba(88, 28, 135, .35); }
+      #pf-form-card:not(.hidden) ~ div #write-btn, html.typing #write-btn { display: none; }
+      body:has(#pf-form-card:not(.hidden)) header { position: static; } /* 글쓰기 양식의 윗부분이 메뉴에 가리지 않게 */
+      main { padding-bottom: 96px !important; }
+    }
     @page { size: A4; margin: 10mm; }
     @media print {
       html { font-size: 11px !important; }
@@ -156,19 +163,6 @@
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
     <section id="tab-portfolio" class="space-y-6">
-      <!-- 상단 배너 -->
-      <div class="pf-screen-only bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">서식 03 · 반복 활용형 Grow Log</span>
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1"><span id="crop-title"></span>Grow Log 게시판 (작성 · 저장 · 열람)</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">글쓰기로 사진·측정값·관찰 메모를 저장하면 게시글로 쌓이고, 제목을 눌러 열람·수정·삭제할 수 있습니다. 글과 사진은 연결한 폴더에 저장됩니다.</p>
-        </div>
-        <div class="text-right shrink-0">
-          <span class="text-xs text-slate-500">누적 Grow Log 일지</span>
-          <p id="count-badge" class="text-2xl font-bold text-emerald-700">0건</p>
-        </div>
-      </div>
-
       <!-- 현장 실측 환경 데이터 누적 그래프 -->
       <div id="pf-chart-card" class="pf-screen-only no-print bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
@@ -262,7 +256,7 @@
             <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/기록/</code>에 글, <code>GrowLog/사진/</code>에 사진이 저장됩니다.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <button type="button" onclick="openForm()" class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5"><span aria-hidden="true">✏️</span>글쓰기</button>
+            <button type="button" id="write-btn" onclick="openForm()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-1.5"><span aria-hidden="true">✏️</span>글쓰기</button>
             <select id="stage-filter" onchange="pfPage=1;render()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:border-purple-500"></select>
             <div class="relative">
               <span class="text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 leading-none" aria-hidden="true">🔍</span>
@@ -272,6 +266,19 @@
         </div>
         <div id="pf-print-all" class="hidden space-y-3"></div>
         <div id="pf-list" class="space-y-5"></div>
+      </div>
+
+      <!-- 안내·누적 글 수 -->
+      <div class="pf-screen-only bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">서식 03 · 반복 활용형 Grow Log</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1"><span id="crop-title"></span>Grow Log 게시판 (작성 · 저장 · 열람)</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">글쓰기로 사진·측정값·관찰 메모를 저장하면 게시글로 쌓이고, 제목을 눌러 열람·수정·삭제할 수 있습니다. 글과 사진은 연결한 폴더에 저장됩니다.</p>
+        </div>
+        <div class="text-right shrink-0">
+          <span class="text-xs text-slate-500">누적 Grow Log 일지</span>
+          <p id="count-badge" class="text-2xl font-bold text-emerald-700">0건</p>
+        </div>
       </div>
     </section>
   </main>
