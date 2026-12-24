@@ -83,12 +83,12 @@
   <!-- 새 작물 -->
   <div id="crop-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
-      <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🌱</span>새 작물 기록장</h3>
-      <p class="text-xs text-slate-500 mt-1">작물 이름을 적어 주세요. 품종이 있으면 함께 적으면 됩니다.</p>
-      <input type="text" id="crop-name-input" placeholder="예: 상추 청치마, 방울토마토, 느타리버섯" class="mt-4 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" onkeydown="if(event.key==='Enter')addCrop()">
+      <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🌱</span><span id="crop-modal-title">새 작물 기록장</span></h3>
+      <p id="crop-modal-note" class="text-xs text-slate-500 mt-1"></p>
+      <input type="text" id="crop-name-input" placeholder="예: 상추 청치마, 방울토마토, 느타리버섯" class="mt-4 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" onkeydown="if(event.key==='Enter')submitCrop()">
       <div class="flex justify-end gap-2 mt-5">
         <button onclick="closeCropModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">취소</button>
-        <button onclick="addCrop()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">만들기</button>
+        <button id="crop-modal-ok" onclick="submitCrop()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">만들기</button>
       </div>
     </div>
   </div>
@@ -129,6 +129,7 @@
             <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
               <span class="text-slate-400 text-xs mr-2 leading-none" aria-hidden="true">🌱</span>
               <select id="crop-selector" onchange="selectCrop(this.value)" class="bg-transparent text-sm font-semibold text-slate-800 w-full focus:outline-none cursor-pointer"></select>
+              <button id="crop-rename-btn" onclick="openCropModal(true)" class="hidden ml-2 px-1.5 py-0.5 rounded-lg hover:bg-slate-200 text-sm leading-none" title="작물 이름 고치기" aria-label="작물 이름 고치기">✏️</button>
             </div>
           </div>
           <button onclick="openCropModal()" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1.5">
@@ -194,7 +195,7 @@
                 <datalist id="stage-options"></datalist>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">주요 작업명 *</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">주요 작업명 <span class="font-normal text-slate-400">(비우면 자동 이름)</span></label>
                 <input type="text" id="log-task" placeholder="예: 본포 정식 및 1차 양액 공급" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-purple-500">
               </div>
             </div>
@@ -217,7 +218,7 @@
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">생육 관찰 메모 (사실 기록) *</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">생육 관찰 메모 (사실 기록)</label>
                 <textarea id="log-memo" rows="3" placeholder="예: 본엽 4매 전개 확인, 뿌리 활착 양호하며 신초 생장 속도가 빠름." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-purple-500"></textarea>
               </div>
               <div>
@@ -242,7 +243,7 @@
             <button onclick="savePost()" class="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
               <span aria-hidden="true">💾</span><span id="pf-submit-label">Grow Log 저장</span>
             </button>
-            <button type="button" onclick="closeForm()" class="mt-2 w-full py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">취소</button>
+            <button type="button" onclick="cancelForm()" class="mt-2 w-full py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">취소</button>
           </div>
         </div>
       </div>
@@ -436,7 +437,7 @@
       try {
         const j = await readJSON(path);
         if (!j || !Array.isArray(j.posts)) throw new Error('형식');
-        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts, dels: j.dels || {} };
+        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts, dels: j.dels || {}, nu: j.nu || 0 };
         written.set(path, postJson(c)); list.push(c);
       } catch (e) { bad.push(n); }
     }
@@ -445,18 +446,19 @@
     if (bad.length) toast(`읽지 못한 파일 ${bad.length}개는 건너뛰었습니다: ${bad.join(', ')}`, 'error');
     let want = null; try { want = JSON.parse(localStorage.getItem(LS_KEY) || '{}').crop; } catch (e) { /* 무시 */ }
     cur = crops.find(c => c.id === (cur && cur.id)) || crops.find(c => c.id === want) || crops[0] || null;
-    await loadPhotos(cur); renderCrops(); render();
+    await loadPhotos(cur); renderCrops(); render(); await resumeDraft();
     return bad;
   };
   // dels: 지운 글 번호와 지운 때 — 다음 Sync에서 다른 기기에도 "지웠음"을 알리기 위해 적어 둠
-  const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
+  // nu: 작물 이름을 고친 때 (고친 적이 있을 때만). 이름을 고쳐도 파일·사진 폴더 이름(cropId)은 처음 그대로 둠
+  const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, c.nu ? { nu: c.nu } : {}, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
   // 저장·삭제 직전에 폴더의 최신 기록을 다시 읽음 — 다른 탭에서 쓴 글을 덮어쓰지 않기 위해
   async function refresh(c) {
     await writeChain;
     const path = `${POST_DIR}/${c.id}.json`; let j = null;
     try { j = await readJSON(path); if (j && !Array.isArray(j.posts)) throw new Error('형식'); }
     catch (e) { console.error(e); throw new Error('기록 파일을 읽지 못해 멈췄습니다. 쓰던 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'); }
-    if (j) { c.posts = j.posts; c.dels = j.dels || {}; written.set(path, postJson(c)); }
+    if (j) { c.name = j.name || c.name; c.nu = j.nu || 0; c.posts = j.posts; c.dels = j.dels || {}; written.set(path, postJson(c)); }
   }
   function save(c = cur) { // 저장했으면 true
     if (!c) return writeChain;
@@ -481,28 +483,52 @@
     const s = $('crop-selector');
     s.innerHTML = crops.length ? crops.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.posts.length})</option>`).join('') : '<option value="">작물 없음 — ＋ 새 작물</option>';
     if (cur) s.value = cur.id;
+    $('crop-rename-btn').classList.toggle('hidden', !cur);
     $('crop-title').textContent = cur ? `${cur.name} · ` : '';
   }
   window.selectCrop = async function (id) {
-    cur = crops.find(c => c.id === id) || null; pfViewId = null; pfPage = 1; closeForm();
+    closeForm(); cur = crops.find(c => c.id === id) || null; pfViewId = null; pfPage = 1;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ crop: id })); } catch (e) { /* 무시 */ }
     $('stage-filter').value = 'ALL'; $('search-input').value = '';
     await loadPhotos(cur); renderCrops(); render();
   };
-  window.openCropModal = function () {
+  let renaming = null; // 이름을 고치는 중인 작물 (없으면 새 작물)
+  const sortCrops = () => crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const sameName = (name, but) => crops.find(c => c !== but && cropId(c.name) === cropId(name));
+  window.openCropModal = function (edit) {
     if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
-    $('crop-name-input').value = ''; const m = $('crop-modal'); m.classList.remove('hidden'); m.classList.add('flex'); $('crop-name-input').focus();
+    renaming = edit === true ? cur : null;
+    $('crop-modal-title').textContent = renaming ? '작물 이름 고치기' : '새 작물 기록장';
+    $('crop-modal-note').textContent = renaming ? '화면과 인쇄에 보이는 이름만 바뀝니다. 글과 사진은 그대로 있고, 저장 폴더의 이름도 처음 그대로입니다.' : '작물 이름을 적어 주세요. 품종이 있으면 함께 적으면 됩니다.';
+    $('crop-modal-ok').textContent = renaming ? '고치기' : '만들기';
+    $('crop-name-input').value = renaming ? renaming.name : ''; const m = $('crop-modal'); m.classList.remove('hidden'); m.classList.add('flex'); $('crop-name-input').focus();
   };
   window.closeCropModal = function () { const m = $('crop-modal'); m.classList.add('hidden'); m.classList.remove('flex'); };
+  window.submitCrop = () => renaming ? renameCrop() : addCrop();
+  async function renameCrop() {
+    const c = renaming, name = $('crop-name-input').value.trim();
+    if (!cropId(name)) { toast('작물 이름을 적어 주세요.', 'error'); return; }
+    if (sameName(name, c)) { toast(`'${sameName(name, c).name}' 기록장이 이미 있습니다. 다른 이름을 적어 주세요.`, 'error'); return; }
+    closeCropModal();
+    try { await refresh(c); } catch (e) { toast(e.message, 'error'); return; }
+    if (c.name === name) return;
+    const was = [c.name, c.nu];
+    c.name = name; c.nu = Math.max(Date.now(), (c.nu || 0) + 1);
+    if (!await save(c)) { [c.name, c.nu] = was; return; }
+    sortCrops(); renderCrops(); render(); toast(`작물 이름을 '${name}'(으)로 고쳤습니다.`, 'success');
+  }
   window.addCrop = async function () {
     const name = $('crop-name-input').value.trim(), id = cropId(name);
     if (!id) { toast('작물 이름을 적어 주세요.', 'error'); return; }
-    const same = crops.find(c => c.id === id);
     closeCropModal();
+    if (!crops.some(c => c.id === id) && await store.read(`${POST_DIR}/${id}.json`)) { // 다른 탭에서 이미 만든 작물
+      await loadAll(); if (!crops.some(c => c.id === id)) return;
+    }
+    const same = sameName(name);
     if (same) { toast(`'${same.name}' 기록장이 이미 있어 그곳을 엽니다.`, 'info'); return selectCrop(same.id); }
-    if (await store.read(`${POST_DIR}/${id}.json`)) { await loadAll(); return selectCrop(id); }
-    const c = { id, name, posts: [], dels: {} }; crops.push(c); crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-    cur = c; await save(); await selectCrop(id);
+    let nid = id, i = 2; while (crops.some(c => c.id === nid) || await store.read(`${POST_DIR}/${nid}.json`)) nid = `${id}-${i++}`; // 이름을 고친 작물이 쓰던 폴더와 겹치지 않게
+    const c = { id: nid, name, posts: [], dels: {} }; crops.push(c); sortCrops();
+    cur = c; await save(); await selectCrop(nid);
     toast(`'${name}' 기록장을 만들었습니다. [글쓰기]로 첫 일지를 써 보세요.`, 'success');
   };
 
@@ -520,7 +546,7 @@
           : `'${f.name}' 사진을 읽지 못했습니다.`, 'error');
       }
     }
-    renderPhotoGrid();
+    renderPhotoGrid(); touchDraft();
   };
   async function shrinkImage(file) {
     let src, w, h, close = () => {};
@@ -547,8 +573,8 @@
       </div>`).join('');
     $('log-photo-placeholder').querySelector('p').textContent = pfPhotos.length ? `사진 ${pfPhotos.length}장 · 더 끌어다 놓거나 클릭해서 추가` : '사진을 끌어다 놓거나 클릭해서 고르기 (여러 장 가능)';
   }
-  window.movePhoto = (i, d) => { const j = i + d; if (j < 0 || j >= pfPhotos.length) return; [pfPhotos[i], pfPhotos[j]] = [pfPhotos[j], pfPhotos[i]]; renderPhotoGrid(); };
-  window.removePhoto = i => { pfPhotos.splice(i, 1); renderPhotoGrid(); };
+  window.movePhoto = (i, d) => { const j = i + d; if (j < 0 || j >= pfPhotos.length) return; [pfPhotos[i], pfPhotos[j]] = [pfPhotos[j], pfPhotos[i]]; renderPhotoGrid(); touchDraft(); };
+  window.removePhoto = i => { pfPhotos.splice(i, 1); renderPhotoGrid(); touchDraft(); };
   async function loadPhotos(c) {
     if (!c) return;
     for (const e of c.posts) for (const n of e.photos || []) {
@@ -580,7 +606,44 @@
     const used = []; (cur ? cur.posts : []).forEach(p => { if (p.stage && !used.includes(p.stage)) used.push(p.stage); });
     return used;
   }
+  // 쓰던 글 보관: 저장 전에 창이 닫혀도 이 브라우저 안(IndexedDB)에 남겼다가 이어 쓰게 함. 저장하거나 취소하면 지움
+  let draftTimer = null, resumed = false;
+  const formOpen = () => !$('pf-form-card').classList.contains('hidden');
+  const draftKey = (c, id) => `draft/${c.id}/${id || 'new'}`;
+  const dropDraft = key => { clearTimeout(draftTimer); draftTimer = null; return idbDo('handles', 'readwrite', s => s.delete(key)).catch(() => {}); };
+  function putDraft() {
+    clearTimeout(draftTimer); draftTimer = null; if (!cur || !formOpen() || saving) return;
+    const old = pfEditId && cur.posts.find(p => p.id === pfEditId);
+    const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), photos: pfPhotos.map(p => p.name ? { name: p.name } : { blob: p.blob }) };
+    const key = draftKey(cur, pfEditId); idbDo('handles', 'readwrite', s => s.put(d, key)).catch(() => {});
+  }
+  const touchDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(putDraft, 300); };
+  async function restoreDraft() {
+    const c = cur, id = pfEditId; let d = null;
+    try { d = await idbDo('handles', 'readonly', s => s.get(draftKey(c, id))); } catch (e) { /* 보관된 글 없음 */ }
+    if (!d || cur !== c || pfEditId !== id || !formOpen() || draftTimer) return;
+    const old = id && c.posts.find(p => p.id === id);
+    for (const [k, x] of Object.entries(d.f)) $(k).value = x;
+    pfPhotos = d.photos.filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? { blob: p.blob, url: URL.createObjectURL(p.blob) } : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
+    updateDayHours(); renderPhotoGrid();
+    toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인하고 저장해 주세요.' : '저장하지 않은 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
+  }
+  async function resumeDraft() { // 앱을 다시 열었을 때 한 번: 쓰던 글이 있으면 양식을 엶
+    if (resumed || !cur) return; resumed = true;
+    const c = cur, pre = `draft/${c.id}/`;
+    try {
+      let best = null;
+      for (const k of await idbDo('handles', 'readonly', s => s.getAllKeys())) if (String(k).startsWith(pre)) { const d = await idbDo('handles', 'readonly', s => s.get(k)); if (d && (!best || d.at > best.at)) best = d; }
+      if (!best || cur !== c || formOpen()) return;
+      if (best.editId && !c.posts.some(p => p.id === best.editId)) { // 고치던 글이 지워졌으면 새 글로
+        await idbDo('handles', 'readwrite', s => s.put(Object.assign({}, best, { editId: null, photos: best.photos.filter(p => p.blob) }), pre + 'new')); await dropDraft(pre + best.editId); best.editId = null;
+      }
+      await openForm(best.editId);
+    } catch (e) { console.error(e); }
+  }
+  window.cancelForm = function () { if (cur) dropDraft(draftKey(cur, pfEditId)); closeForm(); };
   window.openForm = function (editId) {
+    if (draftTimer) putDraft();
     if (!cur) { toast('먼저 오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 주세요.', 'error'); return; }
     const used = stageList();
     $('stage-options').innerHTML = [...used, ...STAGE_HINTS.filter(s => !used.includes(s))].map(s => `<option value="${esc(s)}">`).join('');
@@ -598,29 +661,50 @@
       // 일장은 자주 안 바뀌므로 가장 최근에 쓴 글(번호가 가장 큰 글)의 값을 그대로 가져옴. 바꾸면 그 값이 다음 글로 이어짐
       const lastDay = cur.posts.filter(p => p.metrics && p.metrics.dayStart && p.metrics.dayEnd).sort((a, b) => (b.no || 0) - (a.no || 0))[0];
       if (lastDay) { $('log-day-start').value = lastDay.metrics.dayStart; $('log-day-end').value = lastDay.metrics.dayEnd; }
+      // 나머지 측정값도 항목마다 그 값이 적힌 가장 최근 글에서 가져옴
+      const recent = cur.posts.slice().sort((a, b) => (b.no || 0) - (a.no || 0));
+      for (const [id, k] of [['log-temp', 'temp'], ['log-wtemp', 'waterTemp'], ['log-humidity', 'humidity'], ['log-ec', 'ec'], ['log-ph', 'ph'], ['log-co2', 'co2']]) {
+        const p = recent.find(x => x.metrics && x.metrics[k]); if (p) $(id).value = p.metrics[k];
+      }
     }
     updateDayHours();
     $('pf-form-title').textContent = pfEditId ? '게시글 수정' : '새 재배 활동 일지 작성';
     $('pf-submit-label').textContent = pfEditId ? '수정 내용 저장' : 'Grow Log 저장';
     renderPhotoGrid();
     const card = $('pf-form-card'); card.classList.remove('hidden'); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return restoreDraft();
   };
-  window.closeForm = function () { pfEditId = null; pfPhotos = []; renderPhotoGrid(); $('pf-form-card').classList.add('hidden'); };
+  window.closeForm = function () { if (draftTimer) putDraft(); pfEditId = null; pfPhotos = []; renderPhotoGrid(); $('pf-form-card').classList.add('hidden'); };
 
+  // 작업명을 비우면 붙이는 이름: L-기록날짜-그날의 순번 (예: L-20261225-01)
+  function autoTask(c, date, but) {
+    const head = `L-${date.replace(/-/g, '')}-`;
+    return head + pad(c.posts.reduce((m, p) => p !== but && (p.task || '').startsWith(head) ? Math.max(m, parseInt(p.task.slice(head.length), 10) || 0) : m, 0) + 1, 2);
+  }
+  const LIMITS = [['log-temp', '온도', -30, 60], ['log-wtemp', '수온', -5, 60], ['log-humidity', '습도', 0, 100], ['log-ec', 'EC', 0, 20], ['log-ph', 'pH', 0, 14], ['log-co2', 'CO₂', 0, 10000]];
+  function badMetric() { // 있을 수 없는 측정값이면 알리고 그 칸으로
+    for (const [id, n, lo, hi] of LIMITS) {
+      const el = $(id), x = el.value.trim();
+      if (!el.validity.badInput && (x === '' || (Number(x) >= lo && Number(x) <= hi))) continue;
+      toast(x === '' ? `${n} 값을 숫자로 적어 주세요.` : `${n} 값 ${x}을(를) 확인해 주세요. ${lo}~${hi} 사이만 저장됩니다.`, 'error'); el.focus(); return true;
+    }
+    return false;
+  }
   let saving = false; // 저장 단추를 두 번 눌러도 한 번만
   window.savePost = async function () {
     const c = cur; if (!c || saving) return;
     const v = id => $(id).value.trim();
     const date = v('log-date') || today(), stage = v('log-stage'), task = v('log-task'), memo = v('log-memo'), issue = v('log-issue');
-    if (!stage || !task || !memo) { toast('생육 단계, 주요 작업명, 생육 관찰 메모를 입력해 주세요.', 'error'); return; }
+    if (!stage) { toast('현재 생육 단계를 입력해 주세요.', 'error'); return; }
+    if (badMetric()) return;
     const dayStart = v('log-day-start'), dayEnd = v('log-day-end');
     const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), co2: v('log-co2') };
-    saving = true;
+    const dk = draftKey(c, pfEditId); saving = true;
     try {
       await refresh(c);
       const old = pfEditId ? c.posts.find(p => p.id === pfEditId) : null, before = c.posts.slice();
       if (pfEditId && !old) { // 고치는 사이 다른 탭에서 지운 글
-        pfEditId = null; pfPhotos = pfPhotos.filter(p => !p.name); renderPhotoGrid(); $('pf-form-title').textContent = '새 재배 활동 일지 작성';
+        dropDraft(dk); pfEditId = null; pfPhotos = pfPhotos.filter(p => !p.name); renderPhotoGrid(); $('pf-form-title').textContent = '새 재배 활동 일지 작성';
         toast('다른 화면에서 지운 글입니다. 저장을 한 번 더 누르면 새 글로 저장합니다.', 'info'); return;
       }
       const no = old ? (old.no || 0) : c.posts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
@@ -634,17 +718,18 @@
         photoUrl[c.id + '/' + name] = p.url; names.push(name);
       }
       if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
-      const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task, metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
+      const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task: task || autoTask(c, date, old), metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
       const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
       if (!await save(c)) { c.posts = before; return; } // 저장 못 했으면 쓰던 글을 그대로 둠
+      await dropDraft(dk);
       await loadPhotos(c);
       pfEditId = null; pfPhotos = []; pfViewId = entry.id;
       $('pf-form-card').classList.add('hidden');
       renderCrops(); render();
       toast(old ? '게시글을 수정했습니다.' : `게시글 No.${pad(no, 3)}을(를) 저장했습니다.`, 'success');
     } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); }
-    finally { saving = false; }
+    finally { saving = false; if (formOpen()) putDraft(); }
   };
 
   const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
@@ -662,7 +747,7 @@
       try {
         await keepDeleted(c, e);
       } catch (err) { console.error(err); }
-      c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now(); pfViewId = null;
+      c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now(); pfViewId = null; dropDraft(draftKey(c, id));
       await save(c); await loadPhotos(c); renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
     });
@@ -697,7 +782,7 @@
       <div class="flex flex-wrap gap-2 text-xs">${chip('일장', dayText(m), '')}${chip('온도', m.temp, '°C')}${chip('수온', m.waterTemp, '°C')}${chip('습도', m.humidity, '%')}${chip('EC', m.ec, ' dS/m')}${chip('pH', m.ph, '')}${chip('CO₂', m.co2, ' ppm')}</div>
       <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
         <p class="text-xs font-bold text-slate-700">생육 관찰 메모 (사실 기록)</p>
-        <p class="text-sm text-slate-800 whitespace-pre-wrap">${esc(e.memo)}</p>
+        ${e.memo ? `<p class="text-sm text-slate-800 whitespace-pre-wrap">${esc(e.memo)}</p>` : '<p class="text-sm text-slate-400">메모 없음</p>'}
         ${e.issue ? `<p class="text-xs font-bold text-slate-700 pt-1">특이사항 / 문제 및 조치</p><p class="text-sm text-slate-800 whitespace-pre-wrap">${esc(e.issue)}</p>` : ''}
       </div>
       ${photos}
@@ -802,7 +887,7 @@
           <span class="text-xs font-bold text-purple-800">${esc(e.stage)}</span><b class="text-sm">${esc(e.task)}</b>
           ${meas ? `<span class="text-xs text-slate-600 ml-auto">${meas}</span>` : ''}
         </div>
-        <p class="text-sm whitespace-pre-wrap"><b class="text-xs text-slate-500">관찰</b> ${esc(e.memo)}</p>
+        ${e.memo ? `<p class="text-sm whitespace-pre-wrap"><b class="text-xs text-slate-500">관찰</b> ${esc(e.memo)}</p>` : ''}
         ${e.issue ? `<p class="text-sm whitespace-pre-wrap mt-1"><b class="text-xs text-slate-500">조치</b> ${esc(e.issue)}</p>` : ''}
         ${imgs.length ? `<div class="grid grid-cols-2 gap-2 mt-2">${imgs.map(s => `<img src="${s}" class="block mx-auto w-auto h-auto max-w-full max-h-[72mm] rounded border border-slate-200">`).join('')}</div>` : ''}
       </article>`;
@@ -840,7 +925,7 @@
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
-  //   appProperties: app=growlog, k=dir|post|photo, n=폴더 이름|글 id, u=고친 때, h=내용 지문, no=글 번호, del=1(지움)
+  //   appProperties: app=growlog, k=dir|post|photo|names(고친 작물 이름), n=폴더 이름|글 id, u=고친 때, h=내용 지문, no=글 번호, del=1(지움)
   // ------------------------------------------------------------------
   const GOOGLE_CLIENT_ID = '359679472602-9obkf0c40scku509ia3860s4uhs303ol.apps.googleusercontent.com'; // 구글에 앱을 등록하면 받는 번호 (비밀 아님)
   const GSI = 'https://accounts.google.com/gsi/client', DRIVE = 'https://www.googleapis.com';
@@ -898,7 +983,7 @@
 
   // 드라이브에 있는 것 목록 (같은 것이 둘이면 지운 표시 → 나중에 고친 것 순으로 하나만)
   async function listDrive() {
-    const R = { dir: {}, post: {}, photo: {} }; let page = '';
+    const R = { dir: {}, post: {}, photo: {}, names: {} }; let page = '';
     do {
       const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,appProperties,parents)' });
       if (page) q.set('pageToken', page);
@@ -943,7 +1028,7 @@
       const n = await syncOnce(step), d = new Date();
       try { localStorage.setItem(SYNC_KEY, JSON.stringify({ email, at: `${today()} ${pad(d.getHours())}:${pad(d.getMinutes())}` })); } catch (e) { /* 무시 */ }
       showSyncInfo();
-      const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`].filter(Boolean).join(' · ');
+      const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`, n.name && `작물 이름 ${n.name}개`].filter(Boolean).join(' · ');
       toast(msg ? `Sync를 마쳤습니다: ${msg}` : '이미 최신입니다 👍', 'success');
     } catch (e) { console.error(e); toast(e.message, 'error'); }
     finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -952,7 +1037,7 @@
   async function syncOnce(step) {
     const bad = await loadAll();
     if (bad.length) throw new Error(`읽지 못한 기록 파일이 있어 Sync를 멈췄습니다: ${bad.join(', ')}`);
-    const cnt = { up: 0, down: 0, gone: 0, photo: 0 }, dirty = new Set();
+    const cnt = { up: 0, down: 0, gone: 0, photo: 0, name: 0 }, dirty = new Set();
     const R = await listDrive(), photoPath = (c, n) => `${PHOTO_DIR}/${c.id}/${n}`;
     const find = id => { for (const c of crops) { const e = c.posts.find(p => p.id === id); if (e) return { c, e }; } return null; };
     const onDisk = {}, disk = async c => onDisk[c.id] || (onDisk[c.id] = new Set(await store.list(`${PHOTO_DIR}/${c.id}`)));
@@ -967,7 +1052,20 @@
     const retirePhotos = async (id, keep) => { for (const x of Object.values(R.photo)) if (x.n === id && !x.del && !keep.includes(x.h)) await retire(x); };
     const dropLocal = async (c, e) => { await keepDeleted(c, e); c.posts = c.posts.filter(p => p !== e); delete onDisk[c.id]; dirty.add(c); };
 
+    // 고친 작물 이름: 나중에 고친 쪽을 따름. 작물은 처음 이름(cropId)으로 알아봄
+    const nameFile = R.names.names, names = nameFile ? await (await gfetch(`/drive/v3/files/${nameFile.id}?alt=media`)).json() : {};
+    const takeName = c => { const x = names[c.id]; if (x && x.name && x.nu > (c.nu || 0)) { c.name = String(x.name); c.nu = x.nu; dirty.add(c); return true; } return false; };
+
     try {
+      for (const c of crops) if (takeName(c)) cnt.name++;
+      const mineNew = crops.filter(c => c.nu && c.nu > ((names[c.id] || {}).nu || 0));
+      if (mineNew.length) {
+        for (const c of mineNew) { names[c.id] = { name: c.name, nu: c.nu }; cnt.name++; }
+        const meta = { name: '작물 이름.json', appProperties: { app: 'growlog', k: 'names', n: 'names', u: String(Math.max(...Object.values(names).map(x => x.nu || 0))) } };
+        if (!nameFile) meta.parents = [root];
+        await putFile(nameFile && nameFile.id, meta, new Blob([JSON.stringify(names, null, 2)], { type: 'application/json' }));
+      }
+
       // 0) 사진 지문 (한 번만 계산해 글에 적어 둠)
       for (const c of crops) {
         const have = await disk(c);
@@ -999,7 +1097,7 @@
         const p = j && j.post, cid = cropId((j && j.crop) || '');
         if (!p || p.id !== id || !/^[\w-]+$/.test(id) || !cid || !Array.isArray(j.photos)) throw new Error('드라이브에 읽을 수 없는 글이 있어 멈췄습니다.');
         let c = here ? here.c : crops.find(z => z.id === cid);
-        if (!c) { c = { id: cid, name: j.crop, posts: [], dels: {} }; crops.push(c); crops.sort((a, b) => a.name.localeCompare(b.name, 'ko')); }
+        if (!c) { c = { id: cid, name: j.name || j.crop, posts: [], dels: {} }; takeName(c); crops.push(c); sortCrops(); }
         const mine = here && here.e, have = await disk(c), names = [], ph = {};
         for (const { n: raw, h } of j.photos) { // 이름이 같은 다른 사진이 있으면 이름만 바꿈
           let n = mine && h && (mine.photos || []).find(z => hashOf(mine, z) === h && !names.includes(z));
@@ -1055,7 +1153,7 @@
         const { ph, photos, ...post } = e;
         const meta = { name: `${c.id}_${e.date}_${pad(e.no, 3)}.json`, appProperties: { app: 'growlog', k: 'post', n: e.id, u: String(e.u || 0), h: await postHash(e), no: String(e.no) } };
         if (!x) meta.parents = [dPost];
-        await putFile(x && x.id, meta, new Blob([JSON.stringify({ crop: c.name, post, photos: (photos || []).map(n => ({ n, h: hashOf(e, n) })) }, null, 2)], { type: 'application/json' }));
+        await putFile(x && x.id, meta, new Blob([JSON.stringify({ crop: c.id, name: c.name, post, photos: (photos || []).map(n => ({ n, h: hashOf(e, n) })) }, null, 2)], { type: 'application/json' }));
         if (x) await retirePhotos(e.id, (photos || []).map(n => hashOf(e, n)));
         cnt.up++; step(`글 올리는 중… ${++k} / ${push.length}`);
       });
@@ -1105,6 +1203,10 @@
     document.addEventListener('focusout', () => setTimeout(() => document.documentElement.classList.toggle('typing', !!field()), 0));
     vv.addEventListener('resize', () => { if (vv.height < h - 100) later(); h = vv.height; }); // 많이 줄었으면 자판이 올라온 것
   })();
+
+  $('pf-form-card').addEventListener('input', touchDraft);
+  addEventListener('pagehide', () => { if (draftTimer) putDraft(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && draftTimer) putDraft(); });
 
   // 사진 끌어다 놓기·붙여넣기, 사진 보기 키보드
   (function () {
