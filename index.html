@@ -27,6 +27,7 @@
     body { font-family: 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; background-color: #f8fafc; color: #1e293b; }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04); }
     html.typing header { position: static; } /* 휴대폰에서 글 쓰는 동안 위쪽 메뉴가 화면을 가리지 않게 */
+    #log-stage:placeholder-shown + #stage-clear { display: none; }
     /* 이전 글에서 이어받은 측정값: 회색. 직접 입력하면 원래 색 */
     #pf-form-card input.carried { color: #64748b; background-color: #e9edf2; }
     /* 휴대폰: 글쓰기 버튼을 화면 아래에 크게 늘 보이게 (글 쓰는 동안은 숨김) */
@@ -193,7 +194,10 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">현재 생육 단계 *</label>
-                <input type="text" id="log-stage" list="stage-options" placeholder="골라도 되고 직접 써도 됩니다" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-purple-500">
+                <div class="relative">
+                  <input type="text" id="log-stage" list="stage-options" placeholder="골라도 되고 직접 써도 됩니다" class="w-full pl-3 pr-11 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-purple-500">
+                  <button type="button" id="stage-clear" class="absolute right-0 inset-y-0 w-10 text-slate-400 hover:text-slate-700 text-sm" title="지우기" aria-label="생육 단계 지우기">✕</button>
+                </div>
                 <datalist id="stage-options"></datalist>
               </div>
               <div>
@@ -1208,8 +1212,9 @@
   })();
 
   $('pf-form-card').addEventListener('input', e => { e.target.classList.remove('carried'); touchDraft(); });
-  // 측정값 칸을 처음 누르면 숫자를 모두 선택 → 바로 새 숫자를 칠 수 있게. 한 번 더 누르면 원하는 자리에 커서
-  $('pf-form-card').querySelectorAll('input[type=number]').forEach(el => {
+  $('stage-clear').onclick = () => { const el = $('log-stage'); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); };
+  // 측정값·생육 단계 칸을 처음 누르면 값을 모두 선택 → 바로 새 값을 칠 수 있게. 한 번 더 누르면 원하는 자리에 커서
+  $('pf-form-card').querySelectorAll('input[type=number], #log-stage').forEach(el => {
     let fresh = false;
     el.addEventListener('focus', () => { fresh = true; el.select(); });
     el.addEventListener('click', () => { if (fresh) el.select(); fresh = false; });
