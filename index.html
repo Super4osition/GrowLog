@@ -15,7 +15,7 @@
         사진/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
     - 폴더 저장을 못 하는 브라우저(파이어폭스·휴대폰 등)는 이 브라우저 안에 같은 구조로 저장
-    - 인터넷 없이 작동 (외부 파일·글꼴·주소 호출 없음)
+    - 인터넷 없이 작동. Sync 버튼을 누를 때만 구글에 로그인하고 구글 드라이브와 주고받음 (웹 주소로 열었을 때)
   -->
   <script src="vendor/tailwind-3.4.17.js"></script>
   <style>
@@ -63,6 +63,15 @@
     </div>
   </div>
 
+  <!-- Sync 진행 중 (끝날 때까지 다른 조작을 막음) -->
+  <div id="sync-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 text-center">
+      <p class="text-3xl" aria-hidden="true">☁️</p>
+      <h3 class="text-lg font-bold text-slate-900 mt-2">구글 드라이브와 맞추는 중</h3>
+      <p id="sync-step" class="text-sm text-slate-600 mt-1" role="status"></p>
+    </div>
+  </div>
+
   <!-- 새 작물 -->
   <div id="crop-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
@@ -106,6 +115,9 @@
           <button id="folder-btn" onclick="pickFolder()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5" title="글과 사진을 저장할 내 PC 폴더를 고릅니다">
             <span aria-hidden="true">📂</span><span id="folder-status">폴더 연결</span>
           </button>
+          <button id="sync-btn" onclick="syncDrive()" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold border border-sky-200 transition flex items-center gap-1.5" title="구글 드라이브와 기록·사진을 맞춥니다. 다른 PC·휴대폰의 기록과 합쳐집니다">
+            <span aria-hidden="true">☁️</span><span>Sync</span>
+          </button>
           <div class="relative flex-1 sm:flex-initial min-w-[200px]">
             <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
               <span class="text-slate-400 text-xs mr-2 leading-none" aria-hidden="true">🌱</span>
@@ -121,6 +133,7 @@
           </button>
         </div>
       </div>
+      <p id="sync-info" class="hidden mb-2 px-3 text-[11px] text-sky-800"></p>
       <!-- 저장 위치 안내 -->
       <div id="sync-bar" class="hidden py-1.5 px-3 mb-2 rounded-xl bg-indigo-50/80 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-900">
         <div class="flex items-center gap-2">
@@ -416,7 +429,7 @@
       try {
         const j = await readJSON(path);
         if (!j || !Array.isArray(j.posts)) throw new Error('형식');
-        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts };
+        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts, dels: j.dels || {} };
         written.set(path, postJson(c)); list.push(c);
       } catch (e) { bad.push(n); }
     }
@@ -426,10 +439,12 @@
     let want = null; try { want = JSON.parse(localStorage.getItem(LS_KEY) || '{}').crop; } catch (e) { /* 무시 */ }
     cur = crops.find(c => c.id === (cur && cur.id)) || crops.find(c => c.id === want) || crops[0] || null;
     await loadPhotos(cur); renderCrops(); render();
+    return bad;
   };
-  const postJson = c => JSON.stringify({ cropId: c.id, name: c.name, posts: c.posts }, null, 2);
-  function save() {
-    const c = cur; if (!c) return writeChain;
+  // dels: 지운 글 번호와 지운 때 — 다음 Sync에서 다른 기기에도 "지웠음"을 알리기 위해 적어 둠
+  const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
+  function save(c = cur) {
+    if (!c) return writeChain;
     writeChain = writeChain.then(async () => {
       const path = `${POST_DIR}/${c.id}.json`, text = postJson(c);
       if (written.get(path) === text) return;
@@ -471,7 +486,7 @@
     closeCropModal();
     if (same) { toast(`'${same.name}' 기록장이 이미 있어 그곳을 엽니다.`, 'info'); return selectCrop(same.id); }
     if (await store.read(`${POST_DIR}/${id}.json`)) { await loadAll(); return selectCrop(id); }
-    const c = { id, name, posts: [] }; crops.push(c); crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    const c = { id, name, posts: [], dels: {} }; crops.push(c); crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     cur = c; await save(); await selectCrop(id);
     toast(`'${name}' 기록장을 만들었습니다. [글쓰기]로 첫 일지를 써 보세요.`, 'success');
   };
@@ -592,12 +607,13 @@
         const p = pfPhotos[i];
         if (p.name) { names.push(p.name); continue; }
         let name = `${date}_${pad(no, 3)}_${i + 1}.jpg`, n = 2;
-        while (await store.read(`${PHOTO_DIR}/${c.id}/${name}`)) name = `${date}_${pad(no, 3)}_${i + 1}-${n++}.jpg`;
+        while (nameUsed(c, name) || await store.read(`${PHOTO_DIR}/${c.id}/${name}`)) name = `${date}_${pad(no, 3)}_${i + 1}-${n++}.jpg`;
         await store.write(`${PHOTO_DIR}/${c.id}/${name}`, p.blob);
         photoUrl[c.id + '/' + name] = p.url; names.push(name);
       }
-      if (old) for (const n of old.photos || []) if (!names.includes(n)) await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`); // 수정하면서 뺀 사진은 보관함으로
-      const entry = { id: old ? old.id : `pf-${Date.now()}`, no, date, stage, task, metrics, memo, issue, photos: names };
+      if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
+      const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task, metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
+      const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
       await save();
       pfEditId = null; pfPhotos = []; pfViewId = entry.id;
@@ -607,14 +623,19 @@
     } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); }
   };
 
+  const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
+  async function dropPhoto(c, n, e) { if (!nameUsed(c, n, e)) await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`); }
+  async function keepDeleted(c, e) { // 지우는 글과 사진을 보관함에 남김
+    await store.write(`backup/deleted/${POST_DIR}/${c.id}__${e.id}.json`, JSON.stringify(e, null, 2) + '\n');
+    for (const n of e.photos || []) await dropPhoto(c, n, e);
+  }
   window.deletePost = function (id) {
     confirmBox('게시글 삭제', '이 게시글을 삭제할까요? 글과 사진은 영구 삭제되지 않고 backup/deleted/ 폴더로 옮겨집니다.', async () => {
       const c = cur, e = c && c.posts.find(p => p.id === id); if (!e) return;
       try {
-        await store.write(`backup/deleted/${POST_DIR}/${c.id}__${e.id}.json`, JSON.stringify(e, null, 2) + '\n');
-        for (const n of e.photos || []) await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`);
+        await keepDeleted(c, e);
       } catch (err) { console.error(err); }
-      c.posts = c.posts.filter(p => p.id !== id); pfViewId = null;
+      c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now(); pfViewId = null;
       await save(); renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
     });
@@ -787,13 +808,251 @@
   };
 
   // ------------------------------------------------------------------
+  // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
+  //   내 드라이브/Grow Log/{기록, 사진, 지운 것}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
+  //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
+  //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
+  //   appProperties: app=growlog, k=dir|post|photo, n=폴더 이름|글 id, u=고친 때, h=내용 지문, no=글 번호, del=1(지움)
+  // ------------------------------------------------------------------
+  const GOOGLE_CLIENT_ID = '359679472602-9obkf0c40scku509ia3860s4uhs303ol.apps.googleusercontent.com'; // 구글에 앱을 등록하면 받는 번호 (비밀 아님)
+  const GSI = 'https://accounts.google.com/gsi/client', DRIVE = 'https://www.googleapis.com';
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file', SYNC_KEY = 'growlog-sync';
+  let token = null, syncing = false; // token: { value, exp }
+
+  const syncMemo = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } };
+  function showSyncInfo() {
+    const m = syncMemo(); if (!m.at) return;
+    $('sync-info').textContent = `☁️ 마지막 Sync: ${m.at} · ${m.email}`; $('sync-info').classList.remove('hidden');
+  }
+  const ask = (title, msg) => new Promise(res => confirmBox(title, msg, () => res(true), () => res(false)));
+
+  function loadGoogle() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = GSI; s.onload = res;
+      s.onerror = () => { s.remove(); rej(new Error('구글에 연결하지 못했습니다. 인터넷을 확인해 주세요.')); };
+      document.head.appendChild(s);
+    });
+  }
+  async function login() {
+    if (token && token.exp > Date.now() + 60000) return;
+    await loadGoogle();
+    await new Promise((res, rej) => google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID, scope: SCOPE, login_hint: syncMemo().email || undefined,
+      callback: r => {
+        if (r.error) return rej(new Error('구글 로그인을 마치지 못했습니다.'));
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('구글 드라이브 사용을 허용하지 않았습니다. 다시 눌러 허용해 주세요.'));
+        token = { value: r.access_token, exp: Date.now() + Number(r.expires_in || 3600) * 1000 }; res();
+      },
+      error_callback: e => rej(new Error(e.type === 'popup_failed_to_open' ? '로그인 창이 막혔습니다. 이 사이트의 팝업을 허용하고 다시 눌러 주세요.' : '로그인 창이 닫혔습니다.'))
+    }).requestAccessToken());
+  }
+
+  async function gfetch(path, opt = {}) {
+    for (let i = 0; ; i++) {
+      let r;
+      try { r = await fetch(DRIVE + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + token.value }, opt.headers) })); }
+      catch (e) { throw new Error('인터넷이 끊겼습니다. 다시 누르면 이어서 합니다.'); }
+      if (r.ok) return r;
+      if (r.status === 401) { token = null; throw new Error('구글 로그인이 풀렸습니다. 다시 누르면 이어서 합니다.'); }
+      const j = await r.json().catch(() => ({})), why = (((j.error || {}).errors || [])[0] || {}).reason || '';
+      if (why === 'storageQuotaExceeded') throw new Error('구글 드라이브 용량이 가득 찼습니다.');
+      if (i < 3 && (r.status === 429 || r.status >= 500 || /rateLimit/i.test(why))) { await new Promise(z => setTimeout(z, 1000 * 2 ** i)); continue; }
+      throw new Error(`구글 드라이브 오류 ${r.status} ${why}`);
+    }
+  }
+  async function putFile(id, meta, blob) { // id가 있으면 고치기, 없으면 새로 만들기
+    const cut = 'growlog' + Math.random().toString(36).slice(2);
+    const body = new Blob([`--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${cut}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${cut}--`]);
+    return (await gfetch(`/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=multipart&fields=id`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': `multipart/related; boundary=${cut}` }, body })).json();
+  }
+  const sendJson = (path, method, o) => gfetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) });
+
+  // 드라이브에 있는 것 목록 (같은 것이 둘이면 지운 표시 → 나중에 고친 것 순으로 하나만)
+  async function listDrive() {
+    const R = { dir: {}, post: {}, photo: {} }; let page = '';
+    do {
+      const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,appProperties,parents)' });
+      if (page) q.set('pageToken', page);
+      const j = await (await gfetch('/drive/v3/files?' + q)).json();
+      for (const f of j.files || []) {
+        const p = f.appProperties || {}, box = R[p.k]; if (!box) continue;
+        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [] };
+        const key = p.k === 'photo' ? `${p.n}/${p.h}` : p.n, y = box[key];
+        if (!y || (p.k === 'photo' ? y.del && !x.del : !y.del && (x.del || x.u > y.u || (x.u === y.u && x.id < y.id)))) box[key] = x;
+      }
+      page = j.nextPageToken || '';
+    } while (page);
+    return R;
+  }
+
+  async function sha(data) {
+    const b = data instanceof Blob ? await data.arrayBuffer() : new TextEncoder().encode(data);
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 16).map(x => pad(x.toString(16))).join('');
+  }
+  const hashOf = (e, n) => (e.ph || {})[n] || '';
+  // 글 내용 지문: 사진은 이름이 아니라 내용으로, 글 번호는 빼고 비교
+  const postHash = e => sha(JSON.stringify([e.date || '', e.stage || '', e.task || '', e.memo || '', e.issue || '',
+    Object.entries(e.metrics || {}).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? -1 : 1), (e.photos || []).map(n => hashOf(e, n))]));
+  async function pool(list, fn) { // 한 번에 4개씩
+    let i = 0; const work = async () => { while (i < list.length) await fn(list[i++]); };
+    await Promise.all([1, 2, 3, 4].map(work));
+  }
+
+  window.syncDrive = async function () {
+    if (syncing) return;
+    if (!/^https?:$/.test(location.protocol)) { toast('Sync는 웹 주소(super4osition.github.io/GrowLog)로 연 Grow Log에서 됩니다.', 'info'); return; }
+    if (!GOOGLE_CLIENT_ID) { toast('Sync는 아직 준비 중입니다.', 'info'); return; }
+    if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
+    if (!$('pf-form-card').classList.contains('hidden')) { toast('쓰던 글을 먼저 저장해 주세요.', 'info'); return; }
+    syncing = true;
+    const m = $('sync-modal'), step = t => { $('sync-step').textContent = t; };
+    try {
+      await login();
+      const email = (await (await gfetch('/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress, last = syncMemo().email;
+      if (last && last !== email && !await ask('다른 구글 계정입니다', `지난번에는 ${last} 계정과 맞췄습니다. 이번에는 ${email} 계정의 드라이브와 합칠까요?`)) { token = null; return; }
+      m.classList.remove('hidden'); m.classList.add('flex'); step('기록을 비교하고 있습니다…');
+      const n = await syncOnce(step), d = new Date();
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify({ email, at: `${today()} ${pad(d.getHours())}:${pad(d.getMinutes())}` })); } catch (e) { /* 무시 */ }
+      showSyncInfo();
+      const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`].filter(Boolean).join(' · ');
+      toast(msg ? `Sync를 마쳤습니다: ${msg}` : '이미 최신입니다 👍', 'success');
+    } catch (e) { console.error(e); toast(e.message, 'error'); }
+    finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
+  };
+
+  async function syncOnce(step) {
+    const bad = await loadAll();
+    if (bad.length) throw new Error(`읽지 못한 기록 파일이 있어 Sync를 멈췄습니다: ${bad.join(', ')}`);
+    const cnt = { up: 0, down: 0, gone: 0, photo: 0 }, dirty = new Set();
+    const R = await listDrive(), photoPath = (c, n) => `${PHOTO_DIR}/${c.id}/${n}`;
+    const find = id => { for (const c of crops) { const e = c.posts.find(p => p.id === id); if (e) return { c, e }; } return null; };
+    const onDisk = {}, disk = async c => onDisk[c.id] || (onDisk[c.id] = new Set(await store.list(`${PHOTO_DIR}/${c.id}`)));
+    const dir = async (n, name, parent) => {
+      if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
+      return R.dir[n].id;
+    };
+    const root = await dir('root', 'Grow Log'), dPost = await dir('post', POST_DIR, root), dPhoto = await dir('photo', PHOTO_DIR, root), dDel = await dir('del', '지운 것', root);
+    const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 "지운 것" 폴더로 옮김
+      await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
+    };
+    const retirePhotos = async (id, keep) => { for (const x of Object.values(R.photo)) if (x.n === id && !x.del && !keep.includes(x.h)) await retire(x); };
+    const dropLocal = async (c, e) => { await keepDeleted(c, e); c.posts = c.posts.filter(p => p !== e); delete onDisk[c.id]; dirty.add(c); };
+
+    try {
+      // 0) 사진 지문 (한 번만 계산해 글에 적어 둠)
+      for (const c of crops) {
+        const have = await disk(c);
+        for (const e of c.posts) for (const n of e.photos || []) if (!hashOf(e, n) && have.has(n)) {
+          e.ph = Object.assign({}, e.ph, { [n]: await sha(await store.read(photoPath(c, n))) }); dirty.add(c);
+        }
+      }
+
+      // 1) 다른 기기에서 쓴 것·고친 것·지운 것 받기
+      const dels = Object.assign({}, ...crops.map(c => c.dels)), get = [];
+      for (const [id, x] of Object.entries(R.post)) {
+        let here = find(id);
+        if (x.del) { if (here) { await dropLocal(here.c, here.e); cnt.gone++; } continue; }
+        if (dels[id]) continue;
+        if (here && here.e.u > x.u) continue;
+        if (here && (here.e.u || 0) === x.u) {
+          const h = await postHash(here.e); if (h === x.h) continue;
+          const nid = `${id}-${h.slice(0, 6)}`; // 어느 쪽이 나중인지 모름 → 내 것은 새 글로 남기고 드라이브 것도 받음
+          if (find(nid) || dels[nid] || R.post[nid]) await dropLocal(here.c, here.e); else { here.e.id = nid; dirty.add(here.c); }
+          here = null;
+        }
+        get.push([id, x, here]);
+      }
+      let k = 0, cut = null;
+      const got = [];
+      try { await pool(get, async ([id, x, here]) => { const j = await (await gfetch(`/drive/v3/files/${x.id}?alt=media`)).json(); got.push({ id, x, here, j }); step(`글 받는 중… ${++k} / ${get.length}`); }); }
+      catch (e) { cut = e; } // 끊겨도 받은 글은 아래에서 저장한 뒤 멈춤
+      for (const { id, x, here, j } of got) {
+        const p = j && j.post, cid = cropId((j && j.crop) || '');
+        if (!p || p.id !== id || !/^[\w-]+$/.test(id) || !cid || !Array.isArray(j.photos)) throw new Error('드라이브에 읽을 수 없는 글이 있어 멈췄습니다.');
+        let c = here ? here.c : crops.find(z => z.id === cid);
+        if (!c) { c = { id: cid, name: j.crop, posts: [], dels: {} }; crops.push(c); crops.sort((a, b) => a.name.localeCompare(b.name, 'ko')); }
+        const mine = here && here.e, have = await disk(c), names = [], ph = {};
+        for (const { n: raw, h } of j.photos) { // 이름이 같은 다른 사진이 있으면 이름만 바꿈
+          let n = mine && h && (mine.photos || []).find(z => hashOf(mine, z) === h && !names.includes(z));
+          if (!n) {
+            const base = (/^[\w.-]+\.jpg$/i.test(raw) ? raw : `${id}.jpg`).replace(/\.jpg$/i, ''); let i = 2; n = base + '.jpg';
+            while (have.has(n) || nameUsed(c, n) || names.includes(n)) n = `${base}-${i++}.jpg`;
+          }
+          names.push(n); if (h) ph[n] = h;
+        }
+        const e = Object.assign({}, p, { photos: names, no: x.no || p.no, u: x.u }); if (names.length) e.ph = ph;
+        if (mine) {
+          await store.write(`backup/${POST_DIR}/${c.id}/${id}__${stamp()}.json`, JSON.stringify(mine, null, 2) + '\n'); // 바뀌기 전 내용 보관
+          c.posts[c.posts.indexOf(mine)] = e;
+          for (const n of mine.photos || []) if (!names.includes(n)) { await dropPhoto(c, n); have.delete(n); }
+        } else c.posts.unshift(e);
+        dirty.add(c); cnt.down++;
+      }
+      if (cut) throw cut;
+
+      // 2) 글 번호: 드라이브의 번호를 따르고, 겹치면 뒤의 것을 새 번호로
+      const renum = [];
+      for (const c of crops) {
+        const used = new Set(), onDrive = e => R.post[e.id] && R.post[e.id].no;
+        let max = Math.max(0, ...c.posts.map(e => onDrive(e) || e.no || 0));
+        for (const e of [...c.posts].sort((a, b) => (onDrive(b) ? 1 : 0) - (onDrive(a) ? 1 : 0) || (a.no || 0) - (b.no || 0) || (a.id < b.id ? -1 : 1))) {
+          let no = onDrive(e) || e.no || 0; if (!no || used.has(no)) no = ++max;
+          used.add(no); if (e.no !== no) { e.no = no; dirty.add(c); }
+          if (onDrive(e) && onDrive(e) !== no) renum.push([R.post[e.id], no]);
+        }
+      }
+      for (const [x, no] of renum) await sendJson(`/drive/v3/files/${x.id}?fields=id`, 'PATCH', { appProperties: { no: String(no) } });
+
+      // 3) 사진 주고받기 → 4) 글 올리기 (사진이 다 올라간 뒤에)
+      const jobs = [], push = [];
+      for (const c of crops) {
+        const have = await disk(c);
+        for (const e of c.posts) {
+          const seen = new Set();
+          for (const n of e.photos || []) {
+            const h = hashOf(e, n), x = R.photo[`${e.id}/${h}`]; if (!h) continue;
+            if (!have.has(n)) { if (x) jobs.push(async () => {
+              const b = await (await gfetch(`/drive/v3/files/${x.id}?alt=media`)).blob();
+              if (await sha(b) !== h) throw new Error('사진을 온전히 받지 못했습니다. 다시 누르면 이어서 합니다.');
+              await store.write(photoPath(c, n), new Blob([b], { type: 'image/jpeg' }));
+            }); }
+            else if ((!x || x.del) && !seen.has(h)) { seen.add(h); jobs.push(async () => putFile(null, { name: `${c.id}_${n}`, parents: [dPhoto], appProperties: { app: 'growlog', k: 'photo', n: e.id, h } }, await store.read(photoPath(c, n)))); }
+          }
+          const x = R.post[e.id]; if (!x || x.u < (e.u || 0)) push.push({ c, e, x });
+        }
+      }
+      k = 0; await pool(jobs, async f => { await f(); cnt.photo++; step(`사진 주고받는 중… ${++k} / ${jobs.length}`); });
+      k = 0; await pool(push, async ({ c, e, x }) => {
+        const { ph, photos, ...post } = e;
+        const meta = { name: `${c.id}_${e.date}_${pad(e.no, 3)}.json`, appProperties: { app: 'growlog', k: 'post', n: e.id, u: String(e.u || 0), h: await postHash(e), no: String(e.no) } };
+        if (!x) meta.parents = [dPost];
+        await putFile(x && x.id, meta, new Blob([JSON.stringify({ crop: c.name, post, photos: (photos || []).map(n => ({ n, h: hashOf(e, n) })) }, null, 2)], { type: 'application/json' }));
+        if (x) await retirePhotos(e.id, (photos || []).map(n => hashOf(e, n)));
+        cnt.up++; step(`글 올리는 중… ${++k} / ${push.length}`);
+      });
+
+      // 5) 이 기기에서 지운 글을 드라이브에도 알림
+      for (const id of Object.keys(dels)) { const x = R.post[id]; if (x && !x.del) { await retire(x); cnt.gone++; } await retirePhotos(id, []); }
+    } finally { // 중간에 끊겨도 여기까지 받은 것은 저장
+      for (const c of dirty) await save(c);
+      for (const key of Object.keys(photoUrl)) if (!photoUrl[key]) delete photoUrl[key];
+      if (!cur) cur = crops[0] || null;
+      await loadPhotos(cur); renderCrops(); render();
+    }
+    if ([...dirty].some(c => written.get(`${POST_DIR}/${c.id}.json`) !== postJson(c))) throw new Error('받은 기록을 저장하지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요.');
+    return cnt;
+  }
+
+  // ------------------------------------------------------------------
   // 공통: 확인 창·알림
   // ------------------------------------------------------------------
-  function confirmBox(title, message, onOk) {
+  function confirmBox(title, message, onOk, onNo) {
     $('confirm-title').textContent = title; $('confirm-message').textContent = message;
     const m = $('confirm-modal'); m.classList.remove('hidden'); m.classList.add('flex');
     const close = () => { m.classList.add('hidden'); m.classList.remove('flex'); };
-    $('confirm-ok').onclick = () => { close(); onOk(); }; $('confirm-cancel').onclick = close;
+    $('confirm-ok').onclick = () => { close(); onOk(); }; $('confirm-cancel').onclick = () => { close(); if (onNo) onNo(); };
   }
   function toast(message, type = 'info') {
     const styles = { success: 'bg-emerald-800 text-white border-emerald-600', error: 'bg-rose-800 text-white border-rose-600', info: 'bg-slate-800 text-white border-slate-600' };
@@ -828,6 +1087,7 @@
   })();
 
   if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) $('dl-link').classList.remove('hidden'); // 웹에서 열었을 때만 배포판 내려받기 표시
+  showSyncInfo();
   init();
   </script>
 </body>
