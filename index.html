@@ -542,10 +542,10 @@
   const hoursText = h => { if (!h) return ''; const t = Math.round(parseFloat(h) * 60); return `${Math.floor(t / 60)}시간${t % 60 ? ` ${t % 60}분` : ''}`; };
   const dayText = m => m.dayStart && m.dayEnd ? `${m.dayStart}~${m.dayEnd} [${hoursText(m.dayHours)}]` : '';
   window.updateDayHours = () => { $('log-day-hours').textContent = hoursText(dayHours($('log-day-start').value, $('log-day-end').value)) || '-'; };
-  // 그래프·표시용 측정 항목 (순서 = 화면 순서)
+  // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
   const METRICS = [
-    { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }, { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' },
-    { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' }, { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }];
+    { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' },
+    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }];
   function stageList() {
     const used = []; (cur ? cur.posts : []).forEach(p => { if (p.stage && !used.includes(p.stage)) used.push(p.stage); });
     return used;
@@ -689,7 +689,7 @@
   window.renderChart = function () {
     const sel = $('chart-metric'), box = $('pf-chart');
     if (!sel.options.length) sel.innerHTML = METRICS.map(x => `<option value="${x.k}">${x.n}${x.u ? ` (${x.u})` : ''}</option>`).join('');
-    const mt = METRICS.find(x => x.k === sel.value) || METRICS[1], type = $('chart-type').value;
+    const mt = METRICS.find(x => x.k === sel.value) || METRICS[0], type = $('chart-type').value;
     const pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, v: parseFloat((e.metrics || {})[mt.k]) }))
       .filter(p => p.d && isFinite(p.v)).sort((a, b) => a.d.localeCompare(b.d) || a.no - b.no);
     if (!pts.length) { box.innerHTML = `<p class="text-sm text-slate-400 text-center py-10">${mt.n} 값이 입력된 게시글이 아직 없습니다.</p>`; return; }
