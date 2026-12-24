@@ -240,7 +240,7 @@
                 <div id="log-photo-placeholder" class="text-center p-4">
                   <span class="text-2xl text-slate-400 mb-1 leading-none" aria-hidden="true">☁️</span>
                   <p class="text-xs font-medium text-slate-600">사진을 끌어다 놓거나 클릭해서 고르기 (여러 장 가능)</p>
-                  <p class="text-[11px] text-slate-400 mt-0.5">복사한 사진은 Ctrl+V로 붙여넣기 · 최대 10장 · 자동으로 줄여 저장</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">복사한 사진은 Ctrl+V로 붙여넣기 · 최대 30장 · 자동으로 줄여 저장</p>
                 </div>
                 <input type="file" id="log-photo-input" accept="image/*" multiple onchange="handlePhotoFiles([...this.files]); this.value=''" class="hidden">
               </label>
@@ -320,7 +320,7 @@
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
   const DATA_DIR = 'GrowLog', POST_DIR = '기록', PHOTO_DIR = '사진';
-  const MAX_PHOTOS = 10, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
+  const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
   // 생육 단계 보기 (작물마다 달라서 골라도 되고 직접 써도 됨)
   const STAGE_HINTS = ['파종·발아기', '육묘기', '정식·활착기', '생육기', '개화·착과기', '수확기', '번식·발근기', '균사 배양기', '자실체 생육기', '병해충 방제 및 환경 점검'];
@@ -616,21 +616,25 @@
   let draftTimer = null, resumed = false;
   const formOpen = () => !$('pf-form-card').classList.contains('hidden');
   const draftKey = (c, id) => `draft/${c.id}/${id || 'new'}`;
-  const dropDraft = key => { clearTimeout(draftTimer); draftTimer = null; return idbDo('handles', 'readwrite', s => s.delete(key)).catch(() => {}); };
+  // 사진은 무거우므로 글과 따로, 한 장에 한 번만 보관 (draftpic/…/번호)
+  const picRange = key => IDBKeyRange.bound(`draftpic/${key}/`, `draftpic/${key}/\uffff`);
+  const dropDraft = key => { clearTimeout(draftTimer); draftTimer = null; return idbDo('handles', 'readwrite', s => { s.delete(picRange(key)); return s.delete(key); }).catch(() => {}); };
   function putDraft() {
     clearTimeout(draftTimer); draftTimer = null; if (!cur || !formOpen() || saving) return;
     const old = pfEditId && cur.posts.find(p => p.id === pfEditId);
-    const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), carried: FIELDS.filter(id => $(id).classList.contains('carried')), photos: pfPhotos.map(p => p.name ? { name: p.name } : { blob: p.blob }) };
-    const key = draftKey(cur, pfEditId); idbDo('handles', 'readwrite', s => s.put(d, key)).catch(() => {});
+    const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), carried: FIELDS.filter(id => $(id).classList.contains('carried')), photos: pfPhotos.map(p => p.name ? { name: p.name } : { pic: p.pic || (p.pic = Math.random().toString(36).slice(2)) }) };
+    const key = draftKey(cur, pfEditId), add = pfPhotos.filter(p => p.blob && p.kept !== key); add.forEach(p => { p.kept = key; });
+    idbDo('handles', 'readwrite', s => { for (const p of add) s.put(p.blob, `draftpic/${key}/${p.pic}`); return s.put(d, key); }).catch(() => add.forEach(p => { p.kept = ''; }));
   }
   const touchDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(putDraft, 300); };
   async function restoreDraft() {
     const c = cur, id = pfEditId; let d = null;
     try { d = await idbDo('handles', 'readonly', s => s.get(draftKey(c, id))); } catch (e) { /* 보관된 글 없음 */ }
+    const pics = {}; for (const p of (d && d.photos) || []) if (p.pic) try { pics[p.pic] = await idbDo('handles', 'readonly', s => s.get(`draftpic/${draftKey(c, id)}/${p.pic}`)); } catch (e) { /* 사진만 빠짐 */ }
     if (!d || cur !== c || pfEditId !== id || !formOpen() || draftTimer) return;
     const old = id && c.posts.find(p => p.id === id);
     for (const [k, x] of Object.entries(d.f)) { $(k).value = x; $(k).classList.toggle('carried', (d.carried || []).includes(k)); }
-    pfPhotos = d.photos.filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? { blob: p.blob, url: URL.createObjectURL(p.blob) } : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
+    pfPhotos = d.photos.map(p => p.pic ? { blob: pics[p.pic], pic: p.pic, kept: draftKey(c, id) } : p).filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? Object.assign(p, { url: URL.createObjectURL(p.blob) }) : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
     updateDayHours(); renderPhotoGrid();
     toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인하고 저장해 주세요.' : '저장하지 않은 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
   }
@@ -642,7 +646,9 @@
       for (const k of await idbDo('handles', 'readonly', s => s.getAllKeys())) if (String(k).startsWith(pre)) { const d = await idbDo('handles', 'readonly', s => s.get(k)); if (d && (!best || d.at > best.at)) best = d; }
       if (!best || cur !== c || formOpen()) return;
       if (best.editId && !c.posts.some(p => p.id === best.editId)) { // 고치던 글이 지워졌으면 새 글로
-        await idbDo('handles', 'readwrite', s => s.put(Object.assign({}, best, { editId: null, photos: best.photos.filter(p => p.blob) }), pre + 'new')); await dropDraft(pre + best.editId); best.editId = null;
+        const from = pre + best.editId, keep = best.photos.filter(p => p.pic);
+        for (const p of keep) { const b = await idbDo('handles', 'readonly', s => s.get(`draftpic/${from}/${p.pic}`)); if (b) await idbDo('handles', 'readwrite', s => s.put(b, `draftpic/${pre}new/${p.pic}`)); }
+        await idbDo('handles', 'readwrite', s => s.put(Object.assign({}, best, { editId: null, photos: keep }), pre + 'new')); await dropDraft(from); best.editId = null;
       }
       await openForm(best.editId);
     } catch (e) { console.error(e); }
