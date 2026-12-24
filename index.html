@@ -27,6 +27,8 @@
     body { font-family: 'Malgun Gothic', '맑은 고딕', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; background-color: #f8fafc; color: #1e293b; }
     .card-shadow { box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04); }
     html.typing header { position: static; } /* 휴대폰에서 글 쓰는 동안 위쪽 메뉴가 화면을 가리지 않게 */
+    /* 이전 글에서 이어받은 측정값: 회색. 직접 입력하면 원래 색 */
+    #pf-form-card input.carried { color: #64748b; background-color: #e9edf2; }
     /* 휴대폰: 글쓰기 버튼을 화면 아래에 크게 늘 보이게 (글 쓰는 동안은 숨김) */
     @media screen and (max-width: 639px) {
       #write-btn { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; justify-content: center; padding: 14px; font-size: 17px; border-radius: 16px; box-shadow: 0 6px 20px rgba(88, 28, 135, .35); }
@@ -614,7 +616,7 @@
   function putDraft() {
     clearTimeout(draftTimer); draftTimer = null; if (!cur || !formOpen() || saving) return;
     const old = pfEditId && cur.posts.find(p => p.id === pfEditId);
-    const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), photos: pfPhotos.map(p => p.name ? { name: p.name } : { blob: p.blob }) };
+    const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), carried: FIELDS.filter(id => $(id).classList.contains('carried')), photos: pfPhotos.map(p => p.name ? { name: p.name } : { blob: p.blob }) };
     const key = draftKey(cur, pfEditId); idbDo('handles', 'readwrite', s => s.put(d, key)).catch(() => {});
   }
   const touchDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(putDraft, 300); };
@@ -623,7 +625,7 @@
     try { d = await idbDo('handles', 'readonly', s => s.get(draftKey(c, id))); } catch (e) { /* 보관된 글 없음 */ }
     if (!d || cur !== c || pfEditId !== id || !formOpen() || draftTimer) return;
     const old = id && c.posts.find(p => p.id === id);
-    for (const [k, x] of Object.entries(d.f)) $(k).value = x;
+    for (const [k, x] of Object.entries(d.f)) { $(k).value = x; $(k).classList.toggle('carried', (d.carried || []).includes(k)); }
     pfPhotos = d.photos.filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? { blob: p.blob, url: URL.createObjectURL(p.blob) } : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
     updateDayHours(); renderPhotoGrid();
     toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인하고 저장해 주세요.' : '저장하지 않은 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
@@ -647,7 +649,7 @@
     if (!cur) { toast('먼저 오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 주세요.', 'error'); return; }
     const used = stageList();
     $('stage-options').innerHTML = [...used, ...STAGE_HINTS.filter(s => !used.includes(s))].map(s => `<option value="${esc(s)}">`).join('');
-    FIELDS.forEach(id => { $(id).value = ''; });
+    FIELDS.forEach(id => { $(id).value = ''; $(id).classList.remove('carried'); });
     pfPhotos = []; pfEditId = null;
     const e = editId && cur.posts.find(p => p.id === editId);
     if (e) {
@@ -660,11 +662,12 @@
       if (!$('log-stage').value) $('log-stage').value = used[0] || ''; // 최근 글의 단계를 이어서
       // 일장은 자주 안 바뀌므로 가장 최근에 쓴 글(번호가 가장 큰 글)의 값을 그대로 가져옴. 바꾸면 그 값이 다음 글로 이어짐
       const lastDay = cur.posts.filter(p => p.metrics && p.metrics.dayStart && p.metrics.dayEnd).sort((a, b) => (b.no || 0) - (a.no || 0))[0];
-      if (lastDay) { $('log-day-start').value = lastDay.metrics.dayStart; $('log-day-end').value = lastDay.metrics.dayEnd; }
+      const carry = (id, x) => { $(id).value = x; $(id).classList.add('carried'); };
+      if (lastDay) { carry('log-day-start', lastDay.metrics.dayStart); carry('log-day-end', lastDay.metrics.dayEnd); }
       // 나머지 측정값도 항목마다 그 값이 적힌 가장 최근 글에서 가져옴
       const recent = cur.posts.slice().sort((a, b) => (b.no || 0) - (a.no || 0));
       for (const [id, k] of [['log-temp', 'temp'], ['log-wtemp', 'waterTemp'], ['log-humidity', 'humidity'], ['log-ec', 'ec'], ['log-ph', 'ph'], ['log-co2', 'co2']]) {
-        const p = recent.find(x => x.metrics && x.metrics[k]); if (p) $(id).value = p.metrics[k];
+        const p = recent.find(x => x.metrics && x.metrics[k]); if (p) carry(id, p.metrics[k]);
       }
     }
     updateDayHours();
@@ -1204,7 +1207,13 @@
     vv.addEventListener('resize', () => { if (vv.height < h - 100) later(); h = vv.height; }); // 많이 줄었으면 자판이 올라온 것
   })();
 
-  $('pf-form-card').addEventListener('input', touchDraft);
+  $('pf-form-card').addEventListener('input', e => { e.target.classList.remove('carried'); touchDraft(); });
+  // 측정값 칸을 처음 누르면 숫자를 모두 선택 → 바로 새 숫자를 칠 수 있게. 한 번 더 누르면 원하는 자리에 커서
+  $('pf-form-card').querySelectorAll('input[type=number]').forEach(el => {
+    let fresh = false;
+    el.addEventListener('focus', () => { fresh = true; el.select(); });
+    el.addEventListener('click', () => { if (fresh) el.select(); fresh = false; });
+  });
   addEventListener('pagehide', () => { if (draftTimer) putDraft(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && draftTimer) putDraft(); });
 
