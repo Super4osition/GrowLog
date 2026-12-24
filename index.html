@@ -37,22 +37,51 @@
       body:has(#pf-form-card:not(.hidden)) header { position: static; } /* 글쓰기 양식의 윗부분이 메뉴에 가리지 않게 */
       main { padding-bottom: 96px !important; }
     }
-    @page { size: A4; margin: 10mm; }
+    /* 인쇄·PDF: 화면 크기와 상관없이(휴대폰에서도) 같은 모양이 되게 pt·mm로만 꾸밈 */
+    @page {
+      size: A4; margin: 13mm 12mm 15mm;
+      @bottom-left { content: 'Grow Log'; font: 700 8pt sans-serif; color: #314A42; }
+      @bottom-right { content: counter(page) ' / ' counter(pages); font: 8pt sans-serif; color: #64748b; }
+    }
     @media print {
-      html { font-size: 11px !important; }
-      html, body, main { background: #ffffff !important; }
-      body { color: #000 !important; min-height: 0 !important; }
+      html, body, main { background: #fff !important; }
+      body { display: block !important; min-height: 0 !important; color: #1e293b; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      body, body * { line-height: 1.4 !important; }
       .no-print, .pf-screen-only, #pf-list { display: none !important; }
       .print-only, #pf-print-all { display: block !important; }
       main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
-      #print-doc-header { margin-bottom: 6px !important; padding-bottom: 4px !important; }
-      #pf-print-all > * + * { margin-top: 6px !important; }
-      #pf-print-all article { padding: 6px 8px !important; }
-      #pf-print-all img { break-inside: avoid; page-break-inside: avoid; }
-      .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      #print-doc-header { display: flex !important; }
     }
+    #print-doc-header { align-items: center; gap: 4mm; padding: 4.5mm 5mm; margin-bottom: 7mm; background: #314A42; color: #fff; border-radius: 3mm; }
+    #print-doc-header img { width: 13mm; height: 13mm; border: .3mm solid #EECDC8; border-radius: 3mm; }
+    #print-doc-header small { display: block; font-size: 8pt; line-height: 1.3; letter-spacing: .08em; color: #EECDC8; }
+    #print-doc-header h1 { font-size: 18pt; line-height: 1.25; font-weight: 700; }
+    #print-doc-header .side { margin-left: auto; text-align: right; font-size: 8.5pt; line-height: 1.5; color: #e2e8e5; white-space: nowrap; }
+    #print-doc-header .side b { font-size: 10.5pt; color: #fff; }
+    .pr-post { font-size: 10pt; line-height: 1.55; }
+    .pr-post + .pr-post { margin-top: 9mm; }
+    .pr-head { display: flex; align-items: center; gap: 3mm; padding-bottom: 2mm; border-bottom: .6mm solid #314A42; break-inside: avoid; break-after: avoid; }
+    .pr-no { flex: none; padding: .6mm 2.2mm; border-radius: 1.5mm; background: #314A42; color: #fff; font-size: 8.5pt; font-weight: 700; }
+    .pr-head h2 { flex: 1; min-width: 0; font-size: 13pt; line-height: 1.35; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+    .pr-stage { flex: none; max-width: 45mm; padding: .6mm 2.8mm; border-radius: 5mm; background: #EECDC8; color: #314A42; font-size: 8.5pt; font-weight: 700; }
+    .pr-date { flex: none; font-size: 10pt; font-weight: 700; color: #314A42; }
+    .pr-meas { display: flex; margin-top: 2.5mm; border: .3mm solid #cbd5d1; border-radius: 2mm; background: #f3f6f5; break-inside: avoid; }
+    .pr-meas div { flex: 1; padding: 1.6mm 1mm; text-align: center; white-space: nowrap; }
+    .pr-meas div + div { border-left: .3mm solid #cbd5d1; }
+    .pr-meas small { display: block; font-size: 7.5pt; line-height: 1.4; color: #64748b; }
+    .pr-meas b { font-size: 11pt; line-height: 1.35; color: #0f172a; }
+    .pr-meas i { margin-left: .5mm; font-size: 7pt; font-style: normal; color: #64748b; }
+    .pr-text { margin-top: 3mm; padding-left: 3mm; border-left: .9mm solid #314A42; }
+    .pr-text.issue { border-color: #d98d80; }
+    .pr-text b { display: block; font-size: 8pt; color: #314A42; break-after: avoid; }
+    .pr-text.issue b { color: #a8503f; }
+    .pr-text p { white-space: pre-wrap; overflow-wrap: anywhere; orphans: 2; widows: 2; }
+    .pr-photos { display: grid; gap: 2.5mm; margin-top: 3.5mm; }
+    .pr-photos img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #f3f6f5; border: .3mm solid #dbe3df; border-radius: 1.5mm; break-inside: avoid; }
+    .pr-photos.c1 img { width: auto; max-width: 100%; max-height: 120mm; margin: 0 auto; aspect-ratio: auto; }
+    .pr-photos.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pr-photos.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pr-photos.c3 img { aspect-ratio: 10 / 7; } /* A4 한 쪽에 6줄(18장) */
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -97,17 +126,10 @@
   </div>
 
   <!-- 인쇄 전용 머리글 -->
-  <div id="print-doc-header" class="hidden print-only border-b-2 border-slate-800 pb-3 mb-6">
-    <div class="flex justify-between items-end">
-      <div>
-        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">SMART FARM CULTIVATION RECORD</span>
-        <h1 class="text-2xl font-bold text-slate-900">Grow Log</h1>
-      </div>
-      <div class="text-right text-xs text-slate-600">
-        <p id="print-crop-title" class="font-bold text-sm text-slate-900"></p>
-        <p id="print-date"></p>
-      </div>
-    </div>
+  <div id="print-doc-header" class="hidden">
+    <img src="favicon.svg" alt="">
+    <div><small>Grow Log · 재배 기록</small><h1 id="print-crop-title"></h1></div>
+    <div class="side"><b id="print-range"></b><br><span id="print-date"></span></div>
   </div>
 
   <!-- 상단 헤더 -->
@@ -139,7 +161,7 @@
             <span aria-hidden="true">＋</span><span>새 작물</span>
           </button>
           <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
-          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+          <button onclick="printLog()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
             <span aria-hidden="true">🖨</span><span>인쇄 / PDF 출력</span>
           </button>
         </div>
@@ -270,7 +292,7 @@
             </div>
           </div>
         </div>
-        <div id="pf-print-all" class="hidden space-y-3"></div>
+        <div id="pf-print-all" class="hidden"></div>
         <div id="pf-list" class="space-y-5"></div>
       </div>
 
@@ -880,31 +902,39 @@
   window.closePhotoViewer = function () { const v = $('photo-viewer'); v.classList.add('hidden'); v.classList.remove('flex'); };
 
   // ------------------------------------------------------------------
-  // 인쇄: 글을 열어 보고 있으면 그 글 1건, 목록이면 단계 필터·검색에 맞는 글 전체 (날짜 오름차순, 사진 2열)
+  // 인쇄: 글을 열어 보고 있으면 그 글 1건, 목록이면 단계 필터·검색에 맞는 글 전체 (날짜 오름차순)
+  //   사진은 1장이면 크게, 2~4장은 2열, 5장부터 3열. 모양은 위쪽 style의 pr-… 에 있음
   // ------------------------------------------------------------------
-  let titleBackup = null;
-  window.addEventListener('beforeprint', () => {
-    $('print-crop-title').textContent = cur ? `작물: ${cur.name}` : '';
-    $('print-date').textContent = `출력일: ${new Date().toLocaleDateString('ko-KR')}`;
-    titleBackup = document.title;
-    if (cur) document.title = `${cur.id}_GrowLog`; // PDF 저장 시 파일 이름
+  let titleBackup = null, printReady = false;
+  function buildPrint() {
     const opened = pfViewId && cur ? cur.posts.filter(e => e.id === pfViewId) : [];
     const posts = (opened.length ? opened : filtered()).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.no || 0) - (b.no || 0));
+    const dot = d => esc((d || '').replace(/-/g, '.')), first = posts.length ? posts[0].date : '', last = posts.length ? posts[posts.length - 1].date : '';
+    $('print-crop-title').textContent = cur ? cur.name : '';
+    $('print-range').textContent = posts.length ? (first === last ? dot(first) : `${dot(first)} ~ ${dot(last)}`) : '';
+    $('print-date').textContent = `기록 ${posts.length}건 · 출력일 ${dot(today())}`;
     $('pf-print-all').innerHTML = posts.length ? posts.map(e => {
-      const m = e.metrics || {};
-      const meas = [['일장', dayText(m), ''], ['온도', m.temp, '°C'], ['수온', m.waterTemp, '°C'], ['습도', m.humidity, '%'], ['EC', m.ec, ' dS/m'], ['pH', m.ph, ''], ['CO₂', m.co2, ' ppm']].filter(x => x[1]).map(x => `${x[0]} ${esc(x[1])}${x[2]}`).join(' · ');
-      const imgs = photoSrcs(cur, e);
-      return `<article class="rounded-xl border border-slate-300 p-3">
-        <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-1.5 mb-1.5">
-          ${e.no ? `<b class="text-xs text-slate-500">No.${pad(e.no, 3)}</b>` : ''}<b class="text-sm">${esc(e.date)}</b>
-          <span class="text-xs font-bold text-purple-800">${esc(e.stage)}</span><b class="text-sm">${esc(e.task)}</b>
-          ${meas ? `<span class="text-xs text-slate-600 ml-auto">${meas}</span>` : ''}
-        </div>
-        ${e.memo ? `<p class="text-sm whitespace-pre-wrap"><b class="text-xs text-slate-500">관찰</b> ${esc(e.memo)}</p>` : ''}
-        ${e.issue ? `<p class="text-sm whitespace-pre-wrap mt-1"><b class="text-xs text-slate-500">조치</b> ${esc(e.issue)}</p>` : ''}
-        ${imgs.length ? `<div class="grid grid-cols-2 gap-2 mt-2">${imgs.map(s => `<img src="${s}" class="block mx-auto w-auto h-auto max-w-full max-h-[72mm] rounded border border-slate-200">`).join('')}</div>` : ''}
+      const m = e.metrics || {}, imgs = photoSrcs(cur, e);
+      const meas = METRICS.filter(x => x.k !== 'dayHours' && m[x.k]).map(x => `<div><small>${x.n}</small><b>${esc(m[x.k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>`);
+      if (m.dayStart && m.dayEnd) meas.push(`<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>`);
+      return `<article class="pr-post">
+        <div class="pr-head">${e.no ? `<span class="pr-no">No.${pad(e.no, 3)}</span>` : ''}<h2>${esc(e.task)}</h2><span class="pr-stage">${esc(e.stage)}</span><span class="pr-date">${dot(e.date)}</span></div>
+        ${meas.length ? `<div class="pr-meas">${meas.join('')}</div>` : ''}
+        ${e.memo ? `<div class="pr-text"><b>생육 관찰</b><p>${esc(e.memo)}</p></div>` : ''}
+        ${e.issue ? `<div class="pr-text issue"><b>특이사항 · 조치</b><p>${esc(e.issue)}</p></div>` : ''}
+        ${imgs.length ? `<div class="pr-photos c${imgs.length === 1 ? 1 : imgs.length <= 4 ? 2 : 3}">${imgs.map(s => `<img src="${s}" alt="">`).join('')}</div>` : ''}
       </article>`;
-    }).join('') : '<p class="text-sm text-slate-500">조회된 게시글이 없습니다.</p>';
+    }).join('') : '<p class="pr-post">조회된 게시글이 없습니다.</p>';
+  }
+  window.printLog = async function () { // 사진을 다 읽은 뒤에 인쇄 창을 엶 (휴대폰에서 사진이 빠지지 않게)
+    buildPrint();
+    await Promise.all([...document.querySelectorAll('#pf-print-all img, #print-doc-header img')].map(i => i.decode().catch(() => {})));
+    printReady = true; window.print();
+  };
+  window.addEventListener('beforeprint', () => {
+    if (!printReady) buildPrint(); // Ctrl+P로 바로 연 경우
+    printReady = false; titleBackup = document.title;
+    if (cur) document.title = `${cropId(cur.name)}_GrowLog`; // PDF 저장 시 파일 이름
   });
   window.addEventListener('afterprint', () => { if (titleBackup !== null) { document.title = titleBackup; titleBackup = null; } });
 
