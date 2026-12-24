@@ -174,7 +174,7 @@
           <span><strong>폴더에 자동 저장 중:</strong> <code id="dir-name" class="bg-white px-1.5 py-0.5 rounded border border-indigo-200 font-bold"></code></span>
           <span class="text-indigo-600 hidden md:inline">(글: <code>기록/</code> · 사진: <code>사진/</code> · 고치기 전·지운 것: <code>backup/</code>)</span>
         </div>
-        <button onclick="loadAll()" class="px-2 py-0.5 rounded bg-white border border-indigo-300 hover:bg-indigo-100 font-semibold text-indigo-800"><span class="mr-1" aria-hidden="true">🔄</span>폴더에서 다시 읽기</button>
+        <button onclick="reload()" class="px-2 py-0.5 rounded bg-white border border-indigo-300 hover:bg-indigo-100 font-semibold text-indigo-800"><span class="mr-1" aria-hidden="true">🔄</span>폴더에서 다시 읽기</button>
       </div>
       <div id="browser-bar" class="hidden py-1.5 px-3 mb-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900">
         <span>⚠️ <strong>이 브라우저 안에만 저장 중</strong> — 브라우저 기록을 지우면 함께 사라집니다. 가끔 “백업 파일 받기”로 내 PC에 보관하세요. (Chrome·Edge로 열면 내 PC 폴더에 바로 저장됩니다)</span>
@@ -269,9 +269,10 @@
               <div id="pf-photo-grid" class="grid grid-cols-3 gap-2 mt-2"></div>
             </div>
             <button onclick="savePost()" class="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
-              <span aria-hidden="true">💾</span><span id="pf-submit-label">Grow Log 저장</span>
+              <span aria-hidden="true">💾</span><span>완료</span>
             </button>
-            <button type="button" onclick="cancelForm()" class="mt-2 w-full py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">취소</button>
+            <button type="button" onclick="cancelForm()" class="mt-2 w-full py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">취소 (저장 안 함)</button>
+            <p class="mt-2 text-[11px] text-slate-400 text-center">다른 화면으로 넘어가면 자동으로 저장됩니다.</p>
           </div>
         </div>
       </div>
@@ -421,6 +422,13 @@
     rememberedHandle = h;
     showGate(`기억된 폴더: <b>${esc(h.name)}</b><br>보안상 “다시 연결”을 한 번 눌러 주세요.`, { reconnect: true });
   }
+  // 오래 다른 앱에 갔다 오면 크롬이 폴더 허용을 거둬 감 → 단추를 누른 김에 다시 물어봄
+  async function access() {
+    if (mode !== 'folder' || !dataHandle.queryPermission || await dataHandle.queryPermission({ mode: 'readwrite' }) === 'granted') return;
+    let ok = false; try { ok = await dataHandle.requestPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { console.error(e); }
+    if (!ok) throw new Error('폴더 사용을 허용해야 합니다. 한 번 더 누르고 “허용”을 골라 주세요. 쓰던 내용은 그대로 있습니다.');
+  }
+  window.reload = async function () { try { await access(); await loadAll(); } catch (e) { toast(e.message, 'error'); } };
   window.reconnect = async function () {
     try {
       if ((await rememberedHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('폴더 사용을 허용하지 않았습니다.');
@@ -434,6 +442,7 @@
       if ((await picked.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('폴더 사용을 허용하지 않았습니다.');
       // 고른 폴더 안의 "GrowLog" 폴더에만 쓴다 (고른 폴더가 바로 그 폴더면 그대로)
       const h = picked.name === DATA_DIR ? picked : await picked.getDirectoryHandle(DATA_DIR, { create: true });
+      if (store && !await leaveForm()) closeForm(); // 쓰던 글은 앞 폴더에 저장. 못 하면 임시 보관만
       try { await idbDo('handles', 'readwrite', s => s.put(h, 'data')); } catch (e) { /* 기억 실패해도 이번엔 사용 */ }
       await useFolder(h);
     } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'error'); }
@@ -482,7 +491,7 @@
   const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, c.nu ? { nu: c.nu } : {}, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
   // 저장·삭제 직전에 폴더의 최신 기록을 다시 읽음 — 다른 탭에서 쓴 글을 덮어쓰지 않기 위해
   async function refresh(c) {
-    await writeChain;
+    await access(); await writeChain;
     const path = `${POST_DIR}/${c.id}.json`; let j = null;
     try { j = await readJSON(path); if (j && !Array.isArray(j.posts)) throw new Error('형식'); }
     catch (e) { console.error(e); throw new Error('기록 파일을 읽지 못해 멈췄습니다. 쓰던 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'); }
@@ -515,7 +524,8 @@
     $('crop-title').textContent = cur ? `${cur.name} · ` : '';
   }
   window.selectCrop = async function (id) {
-    closeForm(); cur = crops.find(c => c.id === id) || null; pfViewId = null; pfPage = 1;
+    if (!await leaveForm()) { renderCrops(); return; } // 고른 작물 표시를 되돌림
+    cur = crops.find(c => c.id === id) || null; pfViewId = null; pfPage = 1;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ crop: id })); } catch (e) { /* 무시 */ }
     $('stage-filter').value = 'ALL'; $('search-input').value = '';
     await loadPhotos(cur); renderCrops(); render();
@@ -523,8 +533,9 @@
   let renaming = null; // 이름을 고치는 중인 작물 (없으면 새 작물)
   const sortCrops = () => crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const sameName = (name, but) => crops.find(c => c !== but && cropId(c.name) === cropId(name));
-  window.openCropModal = function (edit) {
+  window.openCropModal = async function (edit) {
     if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
+    if (edit !== true && !await leaveForm()) return;
     renaming = edit === true ? cur : null;
     $('crop-modal-title').textContent = renaming ? '작물 이름 고치기' : '새 작물 기록장';
     $('crop-modal-note').textContent = renaming ? '화면과 인쇄에 보이는 이름만 바뀝니다. 글과 사진은 그대로 있고, 저장 폴더의 이름도 처음 그대로입니다.' : '작물 이름을 적어 주세요. 품종이 있으면 함께 적으면 됩니다.';
@@ -549,6 +560,7 @@
     const name = $('crop-name-input').value.trim(), id = cropId(name);
     if (!id) { toast('작물 이름을 적어 주세요.', 'error'); return; }
     closeCropModal();
+    try { await access(); } catch (e) { toast(e.message, 'error'); return; }
     if (!crops.some(c => c.id === id) && await store.read(`${POST_DIR}/${id}.json`)) { // 다른 탭에서 이미 만든 작물
       await loadAll(); if (!crops.some(c => c.id === id)) return;
     }
@@ -563,19 +575,21 @@
   // ------------------------------------------------------------------
   // 사진: 고르기·끌어놓기·붙여넣기 → 줄이기(긴 변 1920px JPG) → 미리보기
   // ------------------------------------------------------------------
-  window.handlePhotoFiles = async function (files) {
-    for (const f of [...files].filter(Boolean)) {
+  let adding = Promise.resolve(), formNo = 0; // formNo: 양식을 열고 닫을 때마다 바뀜 → 사진을 줄이는 사이 다른 글로 넘어가면 멈춤
+  window.handlePhotoFiles = files => { const no = formNo, list = [...files]; return adding = adding.then(() => addPhotos(list, no)).catch(e => console.error(e)); };
+  async function addPhotos(files, no) {
+    for (const f of files.filter(Boolean)) {
+      if (no !== formNo) return;
       if (pfPhotos.length >= MAX_PHOTOS) { toast(`사진은 글 하나에 ${MAX_PHOTOS}장까지입니다.`, 'info'); break; }
       if (!/^image\//.test(f.type || '') && !/\.(heic|heif)$/i.test(f.name || '')) { toast(`'${f.name}'은(는) 사진 파일이 아닙니다.`, 'error'); continue; }
-      try { const blob = await shrinkImage(f); pfPhotos.push({ blob, url: URL.createObjectURL(blob) }); }
+      try { const blob = await shrinkImage(f); if (no !== formNo) return; pfPhotos.push({ blob, url: URL.createObjectURL(blob) }); renderPhotoGrid(); putDraft(); } // 한 장마다 바로 보관
       catch (e) {
         toast(/heic|heif/i.test((f.name || '') + (f.type || ''))
           ? '아이폰 HEIC 사진은 브라우저가 열 수 없습니다. 아이폰 설정 → 카메라 → 포맷 → “높은 호환성”으로 찍거나 JPG로 바꿔 올려 주세요.'
           : `'${f.name}' 사진을 읽지 못했습니다.`, 'error');
       }
     }
-    renderPhotoGrid(); touchDraft();
-  };
+  }
   async function shrinkImage(file) {
     let src, w, h, close = () => {};
     try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); w = src.width; h = src.height; close = () => src.close(); }
@@ -641,8 +655,13 @@
   // 사진은 무거우므로 글과 따로, 한 장에 한 번만 보관 (draftpic/…/번호)
   const picRange = key => IDBKeyRange.bound(`draftpic/${key}/`, `draftpic/${key}/\uffff`);
   const dropDraft = key => { clearTimeout(draftTimer); draftTimer = null; return idbDo('handles', 'readwrite', s => { s.delete(picRange(key)); return s.delete(key); }).catch(() => {}); };
+  // 양식을 막 열었을 때와 달라졌는지 (이전 글에서 가져온 값만 있으면 안 쓴 것)
+  let blank = '';
+  const formText = () => JSON.stringify([...['log-date', 'log-stage', ...FIELDS].map(id => $(id).value), ...pfPhotos.map(p => p.name || '새 사진')]);
+  const changed = () => formText() !== blank;
   function putDraft() {
     clearTimeout(draftTimer); draftTimer = null; if (!cur || !formOpen() || saving) return;
+    if (!changed()) { pfPhotos.forEach(p => { p.kept = ''; }); dropDraft(draftKey(cur, pfEditId)); return; }
     const old = pfEditId && cur.posts.find(p => p.id === pfEditId);
     const d = { at: Date.now(), editId: pfEditId, u: (old && old.u) || 0, f: Object.fromEntries(['log-date', 'log-stage', ...FIELDS].map(id => [id, $(id).value])), carried: FIELDS.filter(id => $(id).classList.contains('carried')), photos: pfPhotos.map(p => p.name ? { name: p.name } : { pic: p.pic || (p.pic = Math.random().toString(36).slice(2)) }) };
     const key = draftKey(cur, pfEditId), add = pfPhotos.filter(p => p.blob && p.kept !== key); add.forEach(p => { p.kept = key; });
@@ -658,7 +677,7 @@
     for (const [k, x] of Object.entries(d.f)) { $(k).value = x; $(k).classList.toggle('carried', (d.carried || []).includes(k)); }
     pfPhotos = d.photos.map(p => p.pic ? { blob: pics[p.pic], pic: p.pic, kept: draftKey(c, id) } : p).filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? Object.assign(p, { url: URL.createObjectURL(p.blob) }) : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
     updateDayHours(); renderPhotoGrid();
-    toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인하고 저장해 주세요.' : '저장하지 않은 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
+    toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인해 주세요.' : '쓰던 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
   }
   async function resumeDraft() { // 앱을 다시 열었을 때 한 번: 쓰던 글이 있으면 양식을 엶
     if (resumed || !cur) return; resumed = true;
@@ -676,8 +695,19 @@
     } catch (e) { console.error(e); }
   }
   window.cancelForm = function () { if (cur) dropDraft(draftKey(cur, pfEditId)); closeForm(); };
-  window.openForm = function (editId) {
-    if (draftTimer) putDraft();
+  // 양식을 연 채 다른 곳을 누르면 자동 저장. 바뀐 것이 없으면 그냥 닫음. 저장할 수 없으면 false → 양식에 머묾
+  async function leaveForm() {
+    if (savingNow) await savingNow;
+    if (!formOpen()) return true;
+    await waitPhotos();
+    if (!changed()) { cancelForm(); return true; }
+    const v = pfViewId;
+    if (!await savePost()) { $('pf-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); return false; }
+    pfViewId = v; render(); return true;
+  }
+  window.viewPost = async function (id) { if (await leaveForm()) { pfViewId = id; render(); } };
+  window.openForm = async function (editId) {
+    if (!await leaveForm()) return;
     if (!cur) { toast('먼저 오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 주세요.', 'error'); return; }
     const used = stageList();
     $('stage-options').innerHTML = [...used, ...STAGE_HINTS.filter(s => !used.includes(s))].map(s => `<option value="${esc(s)}">`).join('');
@@ -702,14 +732,13 @@
         const p = recent.find(x => x.metrics && x.metrics[k]); if (p) carry(id, p.metrics[k]);
       }
     }
-    updateDayHours();
+    updateDayHours(); blank = formText(); formNo++;
     $('pf-form-title').textContent = pfEditId ? '게시글 수정' : '새 재배 활동 일지 작성';
-    $('pf-submit-label').textContent = pfEditId ? '수정 내용 저장' : 'Grow Log 저장';
     renderPhotoGrid();
     const card = $('pf-form-card'); card.classList.remove('hidden'); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return restoreDraft();
   };
-  window.closeForm = function () { if (draftTimer) putDraft(); pfEditId = null; pfPhotos = []; renderPhotoGrid(); $('pf-form-card').classList.add('hidden'); };
+  window.closeForm = function () { if (draftTimer) putDraft(); formNo++; pfEditId = null; pfPhotos = []; renderPhotoGrid(); $('pf-form-card').classList.add('hidden'); };
 
   // 작업명을 비우면 붙이는 이름: L-기록날짜-그날의 순번 (예: L-20261225-01)
   function autoTask(c, date, but) {
@@ -725,13 +754,18 @@
     }
     return false;
   }
-  let saving = false; // 저장 단추를 두 번 눌러도 한 번만
-  window.savePost = async function () {
-    const c = cur; if (!c || saving) return;
+  let saving = false, savingNow = null; // 완료를 두 번 눌러도 한 번만
+  const waitPhotos = async () => { let a; do { a = adding; await a; } while (a !== adding); };
+  window.savePost = () => savingNow || (savingNow = writePost().finally(() => { savingNow = null; })); // 저장했으면 true
+  async function writePost() {
+    const c = cur; if (!c) return false;
+    try { await access(); } catch (e) { toast(e.message, 'error'); return false; }
+    await waitPhotos(); // 줄이고 있는 사진까지 넣고 저장
+    if (cur !== c || !formOpen()) return false;
     const v = id => $(id).value.trim();
     const date = v('log-date') || today(), stage = v('log-stage'), task = v('log-task'), memo = v('log-memo'), issue = v('log-issue');
-    if (!stage) { toast('현재 생육 단계를 입력해 주세요.', 'error'); return; }
-    if (badMetric()) return;
+    if (!stage) { toast('현재 생육 단계를 입력해 주세요.', 'error'); $('log-stage').focus(); return false; }
+    if (badMetric()) return false;
     const dayStart = v('log-day-start'), dayEnd = v('log-day-end');
     const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), co2: v('log-co2') };
     const dk = draftKey(c, pfEditId); saving = true;
@@ -740,7 +774,7 @@
       const old = pfEditId ? c.posts.find(p => p.id === pfEditId) : null, before = c.posts.slice();
       if (pfEditId && !old) { // 고치는 사이 다른 탭에서 지운 글
         dropDraft(dk); pfEditId = null; pfPhotos = pfPhotos.filter(p => !p.name); renderPhotoGrid(); $('pf-form-title').textContent = '새 재배 활동 일지 작성';
-        toast('다른 화면에서 지운 글입니다. 저장을 한 번 더 누르면 새 글로 저장합니다.', 'info'); return;
+        toast('다른 화면에서 지운 글입니다. 완료를 한 번 더 누르면 새 글로 저장합니다.', 'info'); return false;
       }
       const no = old ? (old.no || 0) : c.posts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
       const names = [];
@@ -755,17 +789,18 @@
       const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task: task || autoTask(c, date, old), metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
       const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
-      if (!await save(c)) { c.posts = before; return; } // 저장 못 했으면 쓰던 글을 그대로 둠
+      if (!await save(c)) { c.posts = before; return false; } // 저장 못 했으면 쓰던 글을 그대로 둠
       if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
       await dropDraft(dk);
       await loadPhotos(c);
-      pfEditId = null; pfPhotos = []; pfViewId = entry.id;
+      formNo++; pfEditId = null; pfPhotos = []; pfViewId = entry.id;
       $('pf-form-card').classList.add('hidden');
       renderCrops(); render();
       toast(old ? '게시글을 수정했습니다.' : `게시글 No.${pad(no, 3)}을(를) 저장했습니다.`, 'success');
-    } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); }
+      return true;
+    } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); return false; }
     finally { saving = false; if (formOpen()) putDraft(); }
-  };
+  }
 
   const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
   async function dropPhoto(c, n, e) { if (!nameUsed(c, n, e)) await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`); }
@@ -785,7 +820,7 @@
       const before = c.posts;
       c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now();
       if (!await save(c)) { c.posts = before; delete c.dels[id]; return; }
-      pfViewId = null; dropDraft(draftKey(c, id)); renderCrops(); render();
+      pfViewId = null; dropDraft(draftKey(c, id)); if (pfEditId === id) cancelForm(); renderCrops(); render();
       for (const n of e.photos || []) await dropPhoto(c, n, e);
       await loadPhotos(c); renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
@@ -805,7 +840,9 @@
     let l = sorted(filtered()); if (!l.some(p => p.id === id)) l = sorted(cur.posts);
     return l[l.findIndex(p => p.id === id) - d];
   }
-  window.stepPost = function (d) { const e = cur && nearPost(pfViewId, d); if (!e) return;
+  window.stepPost = async function (d) {
+    if (!await leaveForm()) return;
+    const e = cur && nearPost(pfViewId, d); if (!e) return;
     pfViewId = e.id; render();
     const gap = $('pf-list').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom - 12;
     if (gap < 0) window.scrollBy(0, gap); // 아래쪽을 보다가 넘기면 새 글의 맨 위부터
@@ -818,7 +855,7 @@
     return `<article class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 no-print">
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="pfViewId=null;render()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">← 목록으로</button>
+          <button type="button" onclick="viewPost(null)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">← 목록으로</button>
           ${step(-1, '‹ 이전 글')}${step(1, '다음 글 ›')}
         </div>
         <div class="flex gap-2">
@@ -859,7 +896,7 @@
     const rows = list.slice(start, start + PF_PER).map((e, i) => {
       const src = photoSrcs(cur, e)[0], np = (e.photos || []).length;
       const title = `<span class="font-semibold text-slate-900">${esc(e.task)}</span>${np > 1 ? ` <span class="text-[11px] text-slate-400">📷 ${np}</span>` : ''}<span class="block text-xs text-slate-400 truncate max-w-[26rem] md:hidden">${esc((e.memo || '').slice(0, 40))}</span>`;
-      return `<tr onclick="pfViewId='${e.id}';render()" class="border-t border-slate-100 hover:bg-emerald-50/50 cursor-pointer">
+      return `<tr onclick="viewPost('${e.id}')" class="border-t border-slate-100 hover:bg-emerald-50/50 cursor-pointer">
         <td class="py-3 px-3 text-center text-xs text-slate-400">${e.no ? pad(e.no, 3) : list.length - start - i}</td>
         <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${esc(e.date)}</td>
         <td class="py-3 px-3 hidden sm:table-cell"><span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800 whitespace-nowrap">${esc(e.stage)}</span></td>
@@ -952,7 +989,7 @@
       try {
         move(el, -d * w, 120); await wait(120);
         if (target() !== el) return; // 넘어가는 사이에 화면이 바뀜
-        step(d);
+        await step(d);
         const el2 = target(); if (!el2) return;
         move(el2, d * w / 3, 0); el2.getBoundingClientRect(); move(el2, 0, 150);
       } finally { busy = false; if (target() !== el) move(el, 0, 0); }
@@ -987,6 +1024,7 @@
     }).join('') : '<p class="pr-post">조회된 게시글이 없습니다.</p>';
   }
   window.printLog = async function () { // 사진을 다 읽은 뒤에 인쇄 창을 엶 (휴대폰에서 사진이 빠지지 않게)
+    if (!await leaveForm()) return;
     buildPrint();
     await Promise.all([...document.querySelectorAll('#pf-print-all img, #print-doc-header img')].map(i => i.decode().catch(() => {})));
     printReady = true; window.print();
@@ -1120,11 +1158,11 @@
     if (!/^https?:$/.test(location.protocol)) { toast('Sync는 웹 주소(super4osition.github.io/GrowLog)로 연 Grow Log에서 됩니다.', 'info'); return; }
     if (!GOOGLE_CLIENT_ID) { toast('Sync는 아직 준비 중입니다.', 'info'); return; }
     if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
-    if (!$('pf-form-card').classList.contains('hidden')) { toast('쓰던 글을 먼저 저장해 주세요.', 'info'); return; }
     syncing = true;
     const m = $('sync-modal'), step = t => { $('sync-step').textContent = t; };
     try {
-      await login();
+      await access(); await login();
+      if (!await leaveForm()) return; // 쓰던 글도 저장해서 함께 맞춤
       const email = (await (await gfetch('/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress, last = syncMemo().email;
       if (last && last !== email && !await ask('다른 구글 계정입니다', `지난번에는 ${last} 계정과 맞췄습니다. 이번에는 ${email} 계정의 드라이브와 합칠까요?`)) { token = null; return; }
       m.classList.remove('hidden'); m.classList.add('flex'); step('기록을 비교하고 있습니다…');
