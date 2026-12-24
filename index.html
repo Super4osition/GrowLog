@@ -752,11 +752,11 @@
         await store.write(`${PHOTO_DIR}/${c.id}/${name}`, p.blob);
         photoUrl[c.id + '/' + name] = p.url; names.push(name);
       }
-      if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
       const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task: task || autoTask(c, date, old), metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
       const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
       if (!await save(c)) { c.posts = before; return; } // 저장 못 했으면 쓰던 글을 그대로 둠
+      if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
       await dropDraft(dk);
       await loadPhotos(c);
       pfEditId = null; pfPhotos = []; pfViewId = entry.id;
@@ -769,8 +769,9 @@
 
   const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
   async function dropPhoto(c, n, e) { if (!nameUsed(c, n, e)) await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`); }
+  const keepPost = (c, e) => store.write(`backup/deleted/${POST_DIR}/${c.id}__${e.id}.json`, JSON.stringify(e, null, 2) + '\n');
   async function keepDeleted(c, e) { // 지우는 글과 사진을 보관함에 남김
-    await store.write(`backup/deleted/${POST_DIR}/${c.id}__${e.id}.json`, JSON.stringify(e, null, 2) + '\n');
+    await keepPost(c, e);
     for (const n of e.photos || []) await dropPhoto(c, n, e);
   }
   window.deletePost = function (id) {
@@ -779,11 +780,14 @@
       try { await refresh(c); } catch (err) { toast(err.message, 'error'); return; }
       const e = c.posts.find(p => p.id === id);
       if (!e) { pfViewId = null; renderCrops(); render(); toast('다른 화면에서 이미 지운 글입니다.', 'info'); return; }
-      try {
-        await keepDeleted(c, e);
-      } catch (err) { console.error(err); }
-      c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now(); pfViewId = null; dropDraft(draftKey(c, id));
-      await save(c); await loadPhotos(c); renderCrops(); render();
+      // 글을 먼저 지워 저장하고 사진은 그 뒤에 옮김 → 도중에 창이 닫혀도 사진 빠진 글이 남지 않음
+      try { await keepPost(c, e); } catch (err) { console.error(err); toast('삭제하지 못했습니다: ' + err.message, 'error'); return; }
+      const before = c.posts;
+      c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now();
+      if (!await save(c)) { c.posts = before; delete c.dels[id]; return; }
+      pfViewId = null; dropDraft(draftKey(c, id)); renderCrops(); render();
+      for (const n of e.photos || []) await dropPhoto(c, n, e);
+      await loadPhotos(c); renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
     });
   };
