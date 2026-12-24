@@ -82,6 +82,34 @@
     .pr-photos.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pr-photos.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .pr-photos.c3 img { aspect-ratio: 10 / 7; } /* A4 한 쪽에 6줄(18장) */
+    /* 화면의 글 보기: 출력과 같은 모양(pr-…)을 화면 크기에 맞게 키움 */
+    .pr-view { font-size: 15px; line-height: 1.65; }
+    .pr-view .pr-head { gap: 12px; padding-bottom: 10px; border-bottom-width: 2px; }
+    .pr-view .pr-no { padding: 3px 10px; border-radius: 7px; font-size: 13px; }
+    .pr-view .pr-head h2 { font-size: 20px; }
+    .pr-view .pr-stage { max-width: 240px; padding: 3px 13px; border-radius: 99px; font-size: 13px; }
+    .pr-view .pr-date { font-size: 15px; }
+    .pr-view .pr-meas { flex-wrap: wrap; gap: 1px; margin-top: 14px; border: 1px solid #cbd5d1; border-radius: 10px; background: #cbd5d1; overflow: hidden; }
+    .pr-view .pr-meas div { padding: 9px 4px; border: 0; background: #f3f6f5; }
+    .pr-view .pr-meas small { font-size: 12px; }
+    .pr-view .pr-meas b { font-size: 18px; }
+    .pr-view .pr-meas i { margin-left: 2px; font-size: 12px; }
+    .pr-view .pr-text { margin-top: 16px; padding-left: 13px; border-left-width: 4px; }
+    .pr-view .pr-text b { font-size: 13px; }
+    .pr-view .pr-photos { gap: 10px; margin-top: 18px; }
+    .pr-view .pr-photos button { display: block; width: 100%; }
+    .pr-view .pr-photos img { border: 1px solid #dbe3df; border-radius: 8px; }
+    .pr-view .pr-photos button:hover img { border-color: #314A42; }
+    .pr-view .pr-photos.c1 img { max-height: 70vh; }
+    @media (max-width: 639px) {
+      .pr-view .pr-head { flex-wrap: wrap; gap: 8px; }
+      .pr-view .pr-head h2 { order: 1; flex: 1 0 100%; }
+      .pr-view .pr-stage { max-width: 50vw; }
+      .pr-view .pr-date { margin-left: auto; }
+      .pr-view .pr-meas div { flex: 1 0 22%; }
+      .pr-view .pr-meas small { white-space: normal; }
+      .pr-view .pr-photos.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -638,7 +666,6 @@
     return String(Math.round(d / 6) / 10);
   }
   const hoursText = h => { if (!h) return ''; const t = Math.round(parseFloat(h) * 60); return `${Math.floor(t / 60)}시간${t % 60 ? ` ${t % 60}분` : ''}`; };
-  const dayText = m => m.dayStart && m.dayEnd ? `${m.dayStart}~${m.dayEnd} [${hoursText(m.dayHours)}]` : '';
   window.updateDayHours = () => { $('log-day-hours').textContent = hoursText(dayHours($('log-day-start').value, $('log-day-end').value)) || '-'; };
   // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
   const METRICS = [
@@ -847,10 +874,19 @@
     const gap = $('pf-list').getBoundingClientRect().top - document.querySelector('header').getBoundingClientRect().bottom - 12;
     if (gap < 0) window.scrollBy(0, gap); // 아래쪽을 보다가 넘기면 새 글의 맨 위부터
   };
+  // 글 한 건의 모양. 화면(글 보기)과 출력이 함께 씀. photo: 사진 한 장을 그리는 함수
+  const dot = d => esc((d || '').replace(/-/g, '.'));
+  function postBody(e, photo) {
+    const m = e.metrics || {}, imgs = photoSrcs(cur, e);
+    const meas = METRICS.filter(x => x.k !== 'dayHours' && m[x.k]).map(x => `<div><small>${x.n}</small><b>${esc(m[x.k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>`);
+    if (m.dayStart && m.dayEnd) meas.push(`<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>`);
+    return `<div class="pr-head">${e.no ? `<span class="pr-no">No.${pad(e.no, 3)}</span>` : ''}<h2>${esc(e.task)}</h2><span class="pr-stage">${esc(e.stage)}</span><span class="pr-date">${dot(e.date)}</span></div>
+      ${meas.length ? `<div class="pr-meas">${meas.join('')}</div>` : ''}
+      ${e.memo ? `<div class="pr-text"><b>생육 관찰</b><p>${esc(e.memo)}</p></div>` : ''}
+      ${e.issue ? `<div class="pr-text issue"><b>특이사항 · 조치</b><p>${esc(e.issue)}</p></div>` : ''}
+      ${imgs.length ? `<div class="pr-photos c${imgs.length === 1 ? 1 : imgs.length <= 4 ? 2 : 3}">${imgs.map(photo).join('')}</div>` : ''}`;
+  }
   function detail(e) {
-    const srcs = photoSrcs(cur, e), m = e.metrics || {};
-    const chip = (k, val, u) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">${k}: ${esc(val) || '-'}${val ? u : ''}</span>`;
-    const photos = srcs.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${srcs.map((s, i) => `<button type="button" onclick="openPhotoViewer('${e.id}',${i})" class="block rounded-xl overflow-hidden border border-slate-200 hover:ring-2 hover:ring-purple-300"><img src="${s}" alt="" class="w-full h-48 object-contain bg-slate-50"></button>`).join('')}</div>` : '';
     const step = (d, t) => `<button type="button" onclick="stepPost(${d})" ${nearPost(e.id, d) ? '' : 'disabled'} class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none">${t}</button>`;
     return `<article class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 no-print">
@@ -863,19 +899,7 @@
           <button type="button" onclick="deletePost('${e.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50">🗑 삭제</button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
-        ${e.no ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">No.${pad(e.no, 3)}</span>` : ''}
-        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">${esc(e.date)}</span>
-        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-100 text-purple-800">${esc(e.stage)}</span>
-        <h4 class="text-lg font-bold text-slate-900">${esc(e.task)}</h4>
-      </div>
-      <div class="flex flex-wrap gap-2 text-xs">${chip('일장', dayText(m), '')}${chip('온도', m.temp, '°C')}${chip('수온', m.waterTemp, '°C')}${chip('습도', m.humidity, '%')}${chip('EC', m.ec, ' dS/m')}${chip('pH', m.ph, '')}${chip('CO₂', m.co2, ' ppm')}</div>
-      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-        <p class="text-xs font-bold text-slate-700">생육 관찰 메모 (사실 기록)</p>
-        ${e.memo ? `<p class="text-sm text-slate-800 whitespace-pre-wrap">${esc(e.memo)}</p>` : '<p class="text-sm text-slate-400">메모 없음</p>'}
-        ${e.issue ? `<p class="text-xs font-bold text-slate-700 pt-1">특이사항 / 문제 및 조치</p><p class="text-sm text-slate-800 whitespace-pre-wrap">${esc(e.issue)}</p>` : ''}
-      </div>
-      ${photos}
+      <div class="pr-view">${postBody(e, (s, i) => `<button type="button" onclick="openPhotoViewer('${e.id}',${i})" title="크게 보기"><img src="${s}" alt=""></button>`)}</div>
     </article>`;
   }
   window.render = function () {
@@ -1006,21 +1030,12 @@
   function buildPrint() {
     const opened = pfViewId && cur ? cur.posts.filter(e => e.id === pfViewId) : [];
     const posts = (opened.length ? opened : filtered()).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.no || 0) - (b.no || 0));
-    const dot = d => esc((d || '').replace(/-/g, '.')), first = posts.length ? posts[0].date : '', last = posts.length ? posts[posts.length - 1].date : '';
+    const first = posts.length ? posts[0].date : '', last = posts.length ? posts[posts.length - 1].date : '';
     $('print-crop-title').textContent = cur ? cur.name : '';
     $('print-range').textContent = posts.length ? (first === last ? dot(first) : `${dot(first)} ~ ${dot(last)}`) : '';
     $('print-date').textContent = `기록 ${posts.length}건 · 출력일 ${dot(today())}`;
     $('pf-print-all').innerHTML = posts.length ? posts.map(e => {
-      const m = e.metrics || {}, imgs = photoSrcs(cur, e);
-      const meas = METRICS.filter(x => x.k !== 'dayHours' && m[x.k]).map(x => `<div><small>${x.n}</small><b>${esc(m[x.k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>`);
-      if (m.dayStart && m.dayEnd) meas.push(`<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>`);
-      return `<article class="pr-post">
-        <div class="pr-head">${e.no ? `<span class="pr-no">No.${pad(e.no, 3)}</span>` : ''}<h2>${esc(e.task)}</h2><span class="pr-stage">${esc(e.stage)}</span><span class="pr-date">${dot(e.date)}</span></div>
-        ${meas.length ? `<div class="pr-meas">${meas.join('')}</div>` : ''}
-        ${e.memo ? `<div class="pr-text"><b>생육 관찰</b><p>${esc(e.memo)}</p></div>` : ''}
-        ${e.issue ? `<div class="pr-text issue"><b>특이사항 · 조치</b><p>${esc(e.issue)}</p></div>` : ''}
-        ${imgs.length ? `<div class="pr-photos c${imgs.length === 1 ? 1 : imgs.length <= 4 ? 2 : 3}">${imgs.map(s => `<img src="${s}" alt="">`).join('')}</div>` : ''}
-      </article>`;
+      return `<article class="pr-post">${postBody(e, s => `<img src="${s}" alt="">`)}</article>`;
     }).join('') : '<p class="pr-post">조회된 게시글이 없습니다.</p>';
   }
   window.printLog = async function () { // 사진을 다 읽은 뒤에 인쇄 창을 엶 (휴대폰에서 사진이 빠지지 않게)
