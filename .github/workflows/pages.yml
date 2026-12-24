@@ -1,5 +1,5 @@
-# GitHub에 올릴 때마다 웹판(GitHub Pages)과 내 PC용 배포판 GrowLog.zip 을 만들어 배포한다.
-name: 웹판·배포판 배포
+# GitHub에 올릴 때마다 웹판(GitHub Pages)을 배포한다.
+name: 웹판 배포
 on:
   push:
     branches: [main]
@@ -24,22 +24,6 @@ jobs:
           mkdir -p _site
           cp -r index.html favicon.svg favicon.png vendor _site/
           touch _site/.nojekyll
-      - name: 내 PC용 배포판 ZIP 만들기
-        run: |
-          python3 - <<'PY'
-          import os, zipfile
-          items = ['index.html', 'favicon.svg', 'favicon.png', '사용법.txt', 'vendor']
-          with zipfile.ZipFile('_site/GrowLog.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-              for it in items:
-                  if os.path.isfile(it):
-                      z.write(it, 'GrowLog/' + it)
-                  else:
-                      for root, _, files in os.walk(it):
-                          for f in files:
-                              fp = os.path.join(root, f)
-                              z.write(fp, 'GrowLog/' + fp.replace(os.sep, '/'))
-          print('zip', os.path.getsize('_site/GrowLog.zip'), 'bytes')
-          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

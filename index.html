@@ -15,7 +15,7 @@
         사진/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
     - 폴더 저장을 못 하는 브라우저(파이어폭스·휴대폰 등)는 이 브라우저 안에 같은 구조로 저장
-    - 인터넷 없이 작동. Sync 버튼을 누를 때만 구글에 로그인하고 구글 드라이브와 주고받음 (웹 주소로 열었을 때)
+    - 글과 사진은 인터넷으로 보내지 않음. Sync 버튼을 누를 때만 구글에 로그인하고 구글 드라이브와 주고받음 (웹 주소로 열었을 때)
   -->
   <script src="vendor/tailwind-3.4.17.js"></script>
   <style>
@@ -119,7 +119,6 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <a id="dl-link" href="GrowLog.zip" class="hidden px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold border border-emerald-200 transition" title="인터넷 없이 내 PC에서 쓰는 배포판(ZIP)을 내려받습니다">📦 내 PC용 내려받기</a>
           <button id="folder-btn" onclick="pickFolder()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5" title="글과 사진을 저장할 내 PC 폴더를 고릅니다">
             <span aria-hidden="true">📂</span><span id="folder-status">폴더 연결</span>
           </button>
@@ -451,7 +450,15 @@
   };
   // dels: 지운 글 번호와 지운 때 — 다음 Sync에서 다른 기기에도 "지웠음"을 알리기 위해 적어 둠
   const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
-  function save(c = cur) {
+  // 저장·삭제 직전에 폴더의 최신 기록을 다시 읽음 — 다른 탭에서 쓴 글을 덮어쓰지 않기 위해
+  async function refresh(c) {
+    await writeChain;
+    const path = `${POST_DIR}/${c.id}.json`; let j = null;
+    try { j = await readJSON(path); if (j && !Array.isArray(j.posts)) throw new Error('형식'); }
+    catch (e) { console.error(e); throw new Error('기록 파일을 읽지 못해 멈췄습니다. 쓰던 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'); }
+    if (j) { c.posts = j.posts; c.dels = j.dels || {}; written.set(path, postJson(c)); }
+  }
+  function save(c = cur) { // 저장했으면 true
     if (!c) return writeChain;
     writeChain = writeChain.then(async () => {
       const path = `${POST_DIR}/${c.id}.json`, text = postJson(c);
@@ -462,7 +469,7 @@
         backedUp.add(path);
       }
       await store.write(path, text + '\n'); written.set(path, text);
-    }).catch(e => { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); });
+    }).catch(e => { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); return false; }).then(ok => ok !== false);
     return writeChain;
   }
 
@@ -600,20 +607,27 @@
   };
   window.closeForm = function () { pfEditId = null; pfPhotos = []; renderPhotoGrid(); $('pf-form-card').classList.add('hidden'); };
 
+  let saving = false; // 저장 단추를 두 번 눌러도 한 번만
   window.savePost = async function () {
-    const c = cur; if (!c) return;
+    const c = cur; if (!c || saving) return;
     const v = id => $(id).value.trim();
     const date = v('log-date') || today(), stage = v('log-stage'), task = v('log-task'), memo = v('log-memo'), issue = v('log-issue');
     if (!stage || !task || !memo) { toast('생육 단계, 주요 작업명, 생육 관찰 메모를 입력해 주세요.', 'error'); return; }
     const dayStart = v('log-day-start'), dayEnd = v('log-day-end');
     const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), co2: v('log-co2') };
-    const old = pfEditId ? c.posts.find(p => p.id === pfEditId) : null;
-    const no = old ? (old.no || 0) : c.posts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
+    saving = true;
     try {
+      await refresh(c);
+      const old = pfEditId ? c.posts.find(p => p.id === pfEditId) : null, before = c.posts.slice();
+      if (pfEditId && !old) { // 고치는 사이 다른 탭에서 지운 글
+        pfEditId = null; pfPhotos = pfPhotos.filter(p => !p.name); renderPhotoGrid(); $('pf-form-title').textContent = '새 재배 활동 일지 작성';
+        toast('다른 화면에서 지운 글입니다. 저장을 한 번 더 누르면 새 글로 저장합니다.', 'info'); return;
+      }
+      const no = old ? (old.no || 0) : c.posts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
       const names = [];
       for (let i = 0; i < pfPhotos.length; i++) {
         const p = pfPhotos[i];
-        if (p.name) { names.push(p.name); continue; }
+        if (p.name) { if ((old.photos || []).includes(p.name)) names.push(p.name); continue; }
         let name = `${date}_${pad(no, 3)}_${i + 1}.jpg`, n = 2;
         while (nameUsed(c, name) || await store.read(`${PHOTO_DIR}/${c.id}/${name}`)) name = `${date}_${pad(no, 3)}_${i + 1}-${n++}.jpg`;
         await store.write(`${PHOTO_DIR}/${c.id}/${name}`, p.blob);
@@ -623,12 +637,14 @@
       const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task, metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
       const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
-      await save();
+      if (!await save(c)) { c.posts = before; return; } // 저장 못 했으면 쓰던 글을 그대로 둠
+      await loadPhotos(c);
       pfEditId = null; pfPhotos = []; pfViewId = entry.id;
       $('pf-form-card').classList.add('hidden');
       renderCrops(); render();
       toast(old ? '게시글을 수정했습니다.' : `게시글 No.${pad(no, 3)}을(를) 저장했습니다.`, 'success');
     } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); }
+    finally { saving = false; }
   };
 
   const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
@@ -639,12 +655,15 @@
   }
   window.deletePost = function (id) {
     confirmBox('게시글 삭제', '이 게시글을 삭제할까요? 글과 사진은 영구 삭제되지 않고 backup/deleted/ 폴더로 옮겨집니다.', async () => {
-      const c = cur, e = c && c.posts.find(p => p.id === id); if (!e) return;
+      const c = cur; if (!c) return;
+      try { await refresh(c); } catch (err) { toast(err.message, 'error'); return; }
+      const e = c.posts.find(p => p.id === id);
+      if (!e) { pfViewId = null; renderCrops(); render(); toast('다른 화면에서 이미 지운 글입니다.', 'info'); return; }
       try {
         await keepDeleted(c, e);
       } catch (err) { console.error(err); }
       c.posts = c.posts.filter(p => p.id !== id); c.dels[id] = Date.now(); pfViewId = null;
-      await save(); renderCrops(); render();
+      await save(c); await loadPhotos(c); renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
     });
   };
@@ -1110,7 +1129,6 @@
     });
   })();
 
-  if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) $('dl-link').classList.remove('hidden'); // 웹에서 열었을 때만 배포판 내려받기 표시
   showSyncInfo();
   init();
   </script>
