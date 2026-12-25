@@ -580,7 +580,9 @@
   // ------------------------------------------------------------------
   // 작물(기록장)
   // ------------------------------------------------------------------
-  const cropId = name => String(name).trim().replace(/\s+/g, '_').replace(/[\\/:*?"<>|]/g, '').slice(0, 60);
+  // 작물 이름 → 파일·폴더 이름. 윈도우와 크롬이 막는 글자·끝 마침표를 빼고, 막는 이름(con, …ini 등)은 뒤에 _ 를 붙임
+  const cropId = name => String(name).trim().replace(/\s+/g, '_').replace(/[\\/:*?"<>|~]/g, '').slice(0, 60).replace(/\.+$/, '')
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=$|\.)/i, '$1_').replace(/\.(lnk|scf|url|local|ini|db)$/i, '$&_');
   function renderCrops() {
     const s = $('crop-selector');
     s.innerHTML = crops.length ? crops.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.posts.length})</option>`).join('') : '<option value="">작물 없음 — ＋ 새 작물</option>';
