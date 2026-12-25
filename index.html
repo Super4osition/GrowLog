@@ -16,9 +16,10 @@
     Grow Log (재배 포트폴리오 단독판) — 작물·품종 라이브러리 없이 혼자 쓰는 재배 기록·사진 일지
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
     - 저장: 고른 폴더 안의 "GrowLog" 폴더
-        기록/<작물>.json            글 (스마트팜 앱 journal/portfolios 와 같은 형식)
-        사진/<작물>/<날짜>_<글번호>_<순번>.jpg
+        records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
+        photos/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
+        예전 판에서 만든 폴더(기록/, 사진/)가 있으면 그 이름을 그대로 씀 → pickDirs()
     - 폴더 저장을 못 하는 브라우저(파이어폭스·휴대폰 등)는 이 브라우저 안에 같은 구조로 저장
     - 글과 사진은 인터넷으로 보내지 않음. Sync 버튼을 누를 때만 구글에 로그인하고 구글 드라이브와 주고받음 (웹 주소로 열었을 때)
   -->
@@ -212,7 +213,7 @@
         <div class="flex items-center gap-2">
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span><strong>폴더에 자동 저장 중:</strong> <code id="dir-name" class="bg-white px-1.5 py-0.5 rounded border border-indigo-200 font-bold"></code></span>
-          <span class="text-indigo-600 hidden md:inline">(글: <code>기록/</code> · 사진: <code>사진/</code> · 고치기 전·지운 것: <code>backup/</code>)</span>
+          <span class="text-indigo-600 hidden md:inline">(글: <code><span class="dir-post"></span>/</code> · 사진: <code><span class="dir-photo"></span>/</code> · 고치기 전·지운 것: <code>backup/</code>)</span>
         </div>
         <button onclick="reload()" class="px-2 py-0.5 rounded bg-white border border-indigo-300 hover:bg-indigo-100 font-semibold text-indigo-800"><span class="mr-1" aria-hidden="true">🔄</span>폴더에서 다시 읽기</button>
       </div>
@@ -325,7 +326,7 @@
         <div class="pf-screen-only flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200 card-shadow">
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>Grow Log 게시판</h3>
-            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/기록/</code>에 글, <code>GrowLog/사진/</code>에 사진이 저장됩니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/<span class="dir-post"></span>/</code>에 글, <code>GrowLog/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
             <p id="harvest-sum" class="hidden mt-1.5 text-sm font-bold text-emerald-700"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
@@ -367,7 +368,7 @@
         <button id="gate-reconnect" onclick="reconnect()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">다시 연결</button>
         <button id="gate-pick" onclick="pickFolder()" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700">📂 폴더 선택</button>
       </div>
-      <p class="text-[11px] text-slate-400 mt-4">고른 폴더 안에 “GrowLog” 폴더가 생기고, 글과 사진은 그 안에만 저장됩니다. 고를 때 “파일 편집 허용”을 눌러 주세요.</p>
+      <p class="text-xs text-slate-500 mt-4">회원가입 없이 무료 · 기록은 고른 폴더에 저장<br><a href="privacy.html" class="underline hover:text-slate-700">개인정보 안내</a></p>
     </div>
   </div>
 
@@ -387,14 +388,15 @@
   const pad = (n, k = 2) => String(n).padStart(k, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
-  const DATA_DIR = 'GrowLog', POST_DIR = '기록', PHOTO_DIR = '사진';
+  const DATA_DIR = 'GrowLog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
+  let [POST_DIR, PHOTO_DIR] = DIRS;
   const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
   // 생육 단계 보기 (작물마다 달라서 골라도 되고 직접 써도 됨)
   const STAGE_HINTS = ['파종·발아기', '육묘기', '정식·활착기', '생육기', '개화·착과기', '수확기', '번식·발근기', '균사 배양기', '자실체 생육기', '병해충 방제 및 환경 점검'];
 
   // ------------------------------------------------------------------
-  // 작은 저장소 도구: 폴더(내 PC) 또는 브라우저 안(IndexedDB). 경로는 '기록/상추.json' 꼴
+  // 작은 저장소 도구: 폴더(내 PC) 또는 브라우저 안(IndexedDB). 경로는 'records/상추.json' 꼴
   // ------------------------------------------------------------------
   function idb() {
     return new Promise((res, rej) => {
@@ -451,17 +453,25 @@
   // ------------------------------------------------------------------
   // 시작·폴더 연결
   // ------------------------------------------------------------------
+  const FIRST_MSG = `키운 만큼 남는 재배 일지
+    <span class="block mt-5 mb-2 font-bold text-slate-800">기록을 저장할 폴더만 정하면 시작됩니다</span>
+    <span class="block text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5">${[
+      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더를 만들어 고릅니다 <span class="text-slate-500 whitespace-nowrap">(예: GrowLog)</span>', '물어보면 <b>허용</b>을 누릅니다'
+    ].map((t, i) => `<span class="flex gap-2.5"><b class="text-emerald-700">${i + 1}</b><span>${t}</span></span>`).join('')}</span>
+    <span class="block mt-2 text-xs text-slate-500">전에 쓰던 폴더가 있으면 그 폴더를 고르세요</span>`;
   function showGate(msg, opts) {
     const g = $('folder-gate');
     if (!msg) { g.classList.add('hidden'); return; }
     g.classList.remove('hidden'); $('gate-msg').innerHTML = msg;
     $('gate-reconnect').classList.toggle('hidden', !(opts && opts.reconnect));
+    const first = !!(opts && opts.first), main = ['bg-emerald-600', 'hover:bg-emerald-700', 'text-white', 'font-bold', 'w-full'], sub = ['border', 'border-slate-300', 'hover:bg-slate-50', 'text-slate-700', 'font-semibold'];
+    main.forEach(c => $('gate-pick').classList.toggle(c, first)); sub.forEach(c => $('gate-pick').classList.toggle(c, !first)); // 처음엔 폴더 선택이 할 일 하나뿐이므로 크게
   }
   async function init() {
     $('log-date').value = today();
     if (!('showDirectoryPicker' in window)) { useBrowserStore(); return; }
     let h = null; try { h = await idbDo('handles', 'readonly', s => s.get('data')); } catch (e) { h = null; }
-    if (!h) { showGate('처음 사용합니다.<br>“폴더 선택”을 누르고 <b>기록을 둘 폴더</b>를 골라 주세요.<br><span class="text-xs text-slate-500">(예: 이 앱이 들어 있는 portfolio 폴더)</span>'); return; }
+    if (!h) { showGate(FIRST_MSG, { first: true }); return; }
     let st = 'prompt'; try { st = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { /* prompt */ }
     if (st === 'granted') { await useFolder(h); return; }
     rememberedHandle = h;
@@ -514,7 +524,14 @@
   // ------------------------------------------------------------------
   // 읽기·저장
   // ------------------------------------------------------------------
+  // 새 폴더는 영어 이름으로. 예전 한글 폴더에 글이 있으면 옮기지 않고 그 폴더를 계속 씀
+  async function pickDirs() {
+    const has = async d => (await store.list(d)).some(n => /\.json$/i.test(n));
+    [POST_DIR, PHOTO_DIR] = !await has(DIRS[0]) && await has(OLD_DIRS[0]) ? OLD_DIRS : DIRS;
+    document.querySelectorAll('.dir-post').forEach(x => { x.textContent = POST_DIR; }); document.querySelectorAll('.dir-photo').forEach(x => { x.textContent = PHOTO_DIR; });
+  }
   window.loadAll = async function () {
+    await pickDirs();
     const list = [], bad = [];
     for (const n of await store.list(POST_DIR)) {
       if (!/\.json$/i.test(n)) continue;
@@ -1156,7 +1173,9 @@
     try {
       const j = JSON.parse(await f.text()); if (!j || j.app !== 'GrowLog' || !j.files) throw new Error('Grow Log 백업 파일이 아닙니다.');
       let n = 0;
-      for (const [k, v] of Object.entries(j.files)) {
+      const here = k => k.replace(/^((?:backup\/(?:deleted\/)?)?)([^/]+)(?=\/)/, (x, pre, d) => pre + (d === DIRS[0] || d === OLD_DIRS[0] ? POST_DIR : d === DIRS[1] || d === OLD_DIRS[1] ? PHOTO_DIR : d));
+      for (const [raw, v] of Object.entries(j.files)) {
+        const k = here(raw); // 다른 이름의 폴더(한글·영어)로 받은 백업도 지금 쓰는 폴더로
         if (await BrowserStore.read(k)) continue; // 이미 있는 것은 덮어쓰지 않음
         await BrowserStore.write(k, v.startsWith('data:') ? await (await fetch(v)).blob() : v); n++;
       }
@@ -1166,7 +1185,7 @@
 
   // ------------------------------------------------------------------
   // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
-  //   내 드라이브/Grow Log/{기록, 사진, 지운 것}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   내 드라이브/Grow Log/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
@@ -1304,8 +1323,8 @@
       if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
       return R.dir[n].id;
     };
-    const root = await dir('root', 'Grow Log'), dPost = await dir('post', POST_DIR, root), dPhoto = await dir('photo', PHOTO_DIR, root), dDel = await dir('del', '지운 것', root);
-    const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 "지운 것" 폴더로 옮김
+    const root = await dir('root', 'Grow Log'), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
+    const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 deleted 폴더로 옮김
       await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
     };
     const retirePhotos = async (id, keep) => { for (const x of Object.values(R.photo)) if (x.n === id && !x.del && !keep.includes(x.h)) await retire(x); };
