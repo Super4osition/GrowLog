@@ -719,8 +719,8 @@
   // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
   const METRICS = [
     { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' },
-    { k: 'cutG', n: '하루 수확량', u: 'g', c: '#ea580c' }, { k: 'cutGsum', n: '누적 수확량', u: 'g', c: '#c2410c' }, { k: 'cutN', n: '하루 수확 개수', u: '개', c: '#ea580c' }, { k: 'cutNsum', n: '누적 수확 개수', u: '개', c: '#c2410c' }, // 적은 작물에서만 보임. g·kg은 합치고 개수는 따로
-    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }];
+    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' },
+    { k: 'cutG', n: '수확량 (하루)', u: 'g', c: '#ea580c' }, { k: 'cutGsum', n: '수확량 (누적)', u: 'g', c: '#c2410c' }, { k: 'cutN', n: '수확 개수 (하루)', u: '개', c: '#ea580c' }, { k: 'cutNsum', n: '수확 개수 (누적)', u: '개', c: '#c2410c' }]; // 수확량은 가끔 적으므로 맨 아래. 적은 작물에서만 보임. g·kg은 합치고 개수는 따로
   const GROUPS = [['temp', 'waterTemp', 'humidity', 'ec', 'ph'], ['dayHours', 'lux', 'ppfd', 'co2'], ['harvest']]; // 글 보기·출력의 줄 (입력 양식과 같음). 수확량은 적은 글에만 나옴
   function stageList() {
     const used = []; (cur ? cur.posts : []).forEach(p => { if (p.stage && !used.includes(p.stage)) used.push(p.stage); });
@@ -975,7 +975,7 @@
   window.render = function () {
     const box = $('pf-list'), all = cur ? cur.posts : [];
     $('count-badge').textContent = `${all.length}건`;
-    const hv = harvestSum(all); $('harvest-sum').textContent = hv && `🧺 누적 수확 ${hv}`; $('harvest-sum').classList.toggle('hidden', !hv);
+    const hv = harvestSum(all); $('harvest-sum').textContent = hv && `🧺 수확량 (누적) ${hv}`; $('harvest-sum').classList.toggle('hidden', !hv);
     renderChart();
     const f = $('stage-filter'), fv = f.value, used = stageList();
     f.innerHTML = '<option value="ALL">전체 생육 단계</option>' + used.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -1022,7 +1022,8 @@
       const kg = /^cutG/.test(mt.k) && Math.max(...pts.map(p => p.v)) >= 10000; if (kg) mt = Object.assign({}, mt, { u: 'kg' });
       pts.forEach(p => { p.v = r2(kg ? p.v / 1000 : p.v); });
     }
-    const W = 800, H = 260, L = 48, Rm = 16, T = 16, B = 40;
+    const W = Math.min(800, box.clientWidth || 800), H = W < 500 ? 220 : 260, // 좁은 화면에서는 줄여 그리지 않고 폭에 맞춰 그림 → 글자가 작아지지 않음
+      L = 48, Rm = 16, T = 16, B = 40;
     let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
     if (type === 'bar' || cut) lo = Math.min(0, lo);
     if (lo === hi) { lo -= 1; hi += 1; }
@@ -1032,20 +1033,22 @@
     const fmt = v => Math.abs(hi - lo) >= 20 ? Math.round(v) : Math.round(v * 10) / 10;
     let g = '';
     for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="#e2e8f0"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${fmt(v)}</text>`; }
-    const every = Math.max(1, Math.ceil(n / 8));
-    pts.forEach((p, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${X(i)}" y="${H - B + 16}" text-anchor="middle" font-size="11" fill="#64748b">${p.d.slice(5)}</text>`; });
+    const every = Math.max(1, Math.ceil(n / Math.min(8, Math.floor((W - L - Rm) / 48))));
+    pts.forEach((p, i) => { if (i === n - 1 || (i % every === 0 && n - 1 - i >= every)) g += `<text x="${X(i)}" y="${H - B + 19}" text-anchor="middle" font-size="11" fill="#64748b">${p.d.slice(5)}</text>`; });
     const tip = p => `<title>${p.d} · ${mt.n} ${p.v}${mt.u ? ' ' + mt.u : ''}</title>`;
     if (type === 'bar') {
       const bw = Math.max(4, Math.min(40, step * 0.6)), y0 = Y(Math.max(lo, 0));
       pts.forEach((p, i) => { const y = Y(p.v); g += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y0 - y))}" rx="3" fill="${mt.c}" opacity=".85">${tip(p)}</rect>`; });
     } else {
       if (type === 'line' && n > 1) g += `<polyline fill="none" stroke="${mt.c}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i)},${Y(p.v)}`).join(' ')}"/>`;
-      pts.forEach((p, i) => { g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${type === 'dot' ? 5 : 4}" fill="#fff" stroke="${mt.c}" stroke-width="2.5">${tip(p)}</circle>`; });
+      pts.forEach((p, i) => { g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${step < 11 ? 2.5 : type === 'dot' ? 5 : 4}" fill="#fff" stroke="${mt.c}" stroke-width="${step < 11 ? 1.5 : 2.5}">${tip(p)}</circle>`; });
     }
     const vals = pts.map(p => p.v), avg = vals.reduce((a, b) => a + b, 0) / n;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${mt.n} 누적 그래프">${g}</svg>
       <p class="text-xs text-slate-500 mt-1 text-right">${cut ? `수확한 날 ${n}일 · ` + (/sum$/.test(mt.k) ? `합계 ${vals[n - 1].toLocaleString('ko-KR')}${mt.u}` : `하루 평균 ${r2(avg).toLocaleString('ko-KR')}${mt.u} · 가장 많은 날 ${Math.max(...vals).toLocaleString('ko-KR')}${mt.u}`) : `${n}건 · 최저 ${Math.min(...vals)} · 평균 ${Math.round(avg * 10) / 10} · 최고 ${Math.max(...vals)}${mt.u ? ' ' + mt.u : ''}`}</p>`;
   };
+
+  let chartW = innerWidth; addEventListener('resize', () => { if (innerWidth !== chartW) { chartW = innerWidth; renderChart(); } }); // 휴대폰을 돌리면 다시 그림
 
   // 사진 크게 보기
   let viewer = { list: [], i: 0 };
