@@ -22,7 +22,7 @@ jobs:
       - name: 웹판 파일 모으기
         run: |
           mkdir -p _site
-          cp -r index.html sw.js favicon.svg favicon.png vendor _site/
+          cp -r index.html privacy.html sw.js favicon.svg favicon.png vendor _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
