@@ -65,8 +65,10 @@
     .pr-head h2 { flex: 1; min-width: 0; font-size: 13pt; line-height: 1.35; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
     .pr-stage { flex: none; max-width: 45mm; padding: .6mm 2.8mm; border-radius: 5mm; background: #EECDC8; color: #314A42; font-size: 8.5pt; font-weight: 700; }
     .pr-date { flex: none; font-size: 10pt; font-weight: 700; color: #314A42; }
-    .pr-meas { display: flex; margin-top: 2.5mm; border: .3mm solid #cbd5d1; border-radius: 2mm; background: #f3f6f5; break-inside: avoid; }
+    .pr-meas { margin-top: 2.5mm; border: .3mm solid #cbd5d1; border-radius: 2mm; background: #f3f6f5; break-inside: avoid; }
     .pr-meas div { flex: 1; padding: 1.6mm 1mm; text-align: center; white-space: nowrap; }
+    .pr-meas section { display: flex; }
+    .pr-meas section + section { border-top: .3mm solid #cbd5d1; }
     .pr-meas div + div { border-left: .3mm solid #cbd5d1; }
     .pr-meas small { display: block; font-size: 7.5pt; line-height: 1.4; color: #64748b; }
     .pr-meas b { font-size: 11pt; line-height: 1.35; color: #0f172a; }
@@ -89,8 +91,10 @@
     .pr-view .pr-head h2 { font-size: 20px; }
     .pr-view .pr-stage { max-width: 240px; padding: 3px 13px; border-radius: 99px; font-size: 13px; }
     .pr-view .pr-date { font-size: 15px; }
-    .pr-view .pr-meas { flex-wrap: wrap; gap: 1px; margin-top: 14px; border: 1px solid #cbd5d1; border-radius: 10px; background: #cbd5d1; overflow: hidden; }
-    .pr-view .pr-meas div { padding: 9px 4px; border: 0; background: #f3f6f5; }
+    .pr-view .pr-meas { margin-top: 14px; border-width: 1px; border-radius: 10px; }
+    .pr-view .pr-meas section + section { border-top-width: 1px; }
+    .pr-view .pr-meas div + div { border-left-width: 1px; }
+    .pr-view .pr-meas div { padding: 9px 4px; }
     .pr-view .pr-meas small { font-size: 12px; }
     .pr-view .pr-meas b { font-size: 18px; }
     .pr-view .pr-meas i { margin-left: 2px; font-size: 12px; }
@@ -106,7 +110,9 @@
       .pr-view .pr-head h2 { order: 1; flex: 1 0 100%; }
       .pr-view .pr-stage { max-width: 50vw; }
       .pr-view .pr-date { margin-left: auto; }
-      .pr-view .pr-meas div { flex: 1 0 22%; }
+      .pr-view .pr-meas div { padding: 8px 2px; }
+      .pr-view .pr-meas b { font-size: 16px; }
+      .pr-view .pr-meas i { display: block; margin: 0; font-size: 11px; line-height: 1.3; }
       .pr-view .pr-meas small { white-space: normal; }
       .pr-view .pr-photos.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -257,19 +263,19 @@
             </div>
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
               <span class="block text-xs font-bold text-slate-700 mb-2"><span class="text-emerald-600 mr-1.5" aria-hidden="true">📊</span>현장 실측 환경 데이터 (선택 입력)</span>
-              <div class="flex flex-wrap items-end gap-2.5 mb-2.5">
-                <div><label class="block text-[11px] text-slate-500">일장 시작</label><input type="time" id="log-day-start" oninput="updateDayHours()" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <span class="pb-1.5 text-slate-400 text-xs">~</span>
-                <div><label class="block text-[11px] text-slate-500">일장 끝</label><input type="time" id="log-day-end" oninput="updateDayHours()" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">총 시간</label><span id="log-day-hours" class="inline-block px-2.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg min-w-[5rem] text-center">-</span></div>
+              <div class="grid grid-cols-5 gap-1.5 sm:gap-2.5 mb-2.5 items-end">
+                <div><label class="block text-[11px] text-slate-500">온도 (°C)</label><input type="number" step="0.1" id="log-temp" placeholder="23.5" class="w-full px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
+                <div><label class="block text-[11px] text-slate-500">수온 (°C)</label><input type="number" step="0.1" id="log-wtemp" placeholder="20.0" class="w-full px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
+                <div><label class="block text-[11px] text-slate-500">습도 (%)</label><input type="number" step="1" id="log-humidity" placeholder="65" class="w-full px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
+                <div><label class="block text-[11px] text-slate-500">EC (dS/m)</label><input type="number" step="0.05" id="log-ec" placeholder="1.4" class="w-full px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
+                <div><label class="block text-[11px] text-slate-500">pH</label><input type="number" step="0.1" id="log-ph" placeholder="5.8" class="w-full px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-                <div><label class="block text-[11px] text-slate-500">온도 (°C)</label><input type="number" step="0.1" id="log-temp" placeholder="23.5" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">수온 (°C)</label><input type="number" step="0.1" id="log-wtemp" placeholder="20.0" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">습도 (%)</label><input type="number" step="1" id="log-humidity" placeholder="65" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">EC (dS/m)</label><input type="number" step="0.05" id="log-ec" placeholder="1.4" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">pH</label><input type="number" step="0.1" id="log-ph" placeholder="5.8" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
-                <div><label class="block text-[11px] text-slate-500">CO₂ (ppm)</label><input type="number" step="10" id="log-co2" placeholder="800" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
+              <div class="flex flex-wrap gap-2.5">
+                <div class="w-full sm:w-auto"><label class="block text-[11px] text-slate-500">일장 <span id="log-day-hours" class="font-bold text-emerald-700"></span></label>
+                  <div class="flex items-center gap-1"><input type="time" id="log-day-start" aria-label="일장 시작" oninput="updateDayHours()" class="flex-1 min-w-0 px-1.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><span class="text-slate-400 text-xs">~</span><input type="time" id="log-day-end" aria-label="일장 끝" oninput="updateDayHours()" class="flex-1 min-w-0 px-1.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div></div>
+                <div class="flex-[2] min-w-0"><label class="block text-[11px] text-slate-500">광량</label>
+                  <div class="flex gap-1"><input type="number" step="10" id="log-light" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><select id="log-light-unit" aria-label="광량 단위" class="px-1 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><option value="lux">lux</option><option value="ppfd">PPFD</option></select></div></div>
+                <div class="flex-1 min-w-0"><label class="block text-[11px] text-slate-500">CO₂ (ppm)</label><input type="number" step="10" id="log-co2" placeholder="800" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -657,7 +663,7 @@
   // ------------------------------------------------------------------
   // 글쓰기·저장·삭제
   // ------------------------------------------------------------------
-  const FIELDS = ['log-task', 'log-memo', 'log-issue', 'log-day-start', 'log-day-end', 'log-temp', 'log-wtemp', 'log-humidity', 'log-ec', 'log-ph', 'log-co2'];
+  const FIELDS = ['log-task', 'log-memo', 'log-issue', 'log-day-start', 'log-day-end', 'log-temp', 'log-wtemp', 'log-humidity', 'log-ec', 'log-ph', 'log-light', 'log-light-unit', 'log-co2'];
   // 일장: 시작~끝 시각으로 총 시간 계산 (끝이 시작보다 이르면 다음 날로 봄)
   function dayHours(a, b) {
     if (!a || !b) return '';
@@ -666,11 +672,12 @@
     return String(Math.round(d / 6) / 10);
   }
   const hoursText = h => { if (!h) return ''; const t = Math.round(parseFloat(h) * 60); return `${Math.floor(t / 60)}시간${t % 60 ? ` ${t % 60}분` : ''}`; };
-  window.updateDayHours = () => { $('log-day-hours').textContent = hoursText(dayHours($('log-day-start').value, $('log-day-end').value)) || '-'; };
+  window.updateDayHours = () => { $('log-day-hours').textContent = hoursText(dayHours($('log-day-start').value, $('log-day-end').value)); };
   // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
   const METRICS = [
     { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' },
-    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }];
+    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }];
+  const GROUPS = [['temp', 'waterTemp', 'humidity', 'ec', 'ph'], ['dayHours', 'lux', 'ppfd', 'co2']]; // 글 보기·출력의 두 줄 (입력 양식과 같음)
   function stageList() {
     const used = []; (cur ? cur.posts : []).forEach(p => { if (p.stage && !used.includes(p.stage)) used.push(p.stage); });
     return used;
@@ -744,7 +751,7 @@
     if (e) {
       pfEditId = e.id; const m = e.metrics || {};
       $('log-date').value = e.date || ''; $('log-stage').value = e.stage || ''; $('log-task').value = e.task || ''; $('log-memo').value = e.memo || ''; $('log-issue').value = e.issue || '';
-      $('log-day-start').value = m.dayStart || ''; $('log-day-end').value = m.dayEnd || ''; $('log-wtemp').value = m.waterTemp || ''; $('log-temp').value = m.temp || ''; $('log-humidity').value = m.humidity || ''; $('log-ec').value = m.ec || ''; $('log-ph').value = m.ph || ''; $('log-co2').value = m.co2 || '';
+      $('log-day-start').value = m.dayStart || ''; $('log-day-end').value = m.dayEnd || ''; $('log-wtemp').value = m.waterTemp || ''; $('log-temp').value = m.temp || ''; $('log-humidity').value = m.humidity || ''; $('log-ec').value = m.ec || ''; $('log-ph').value = m.ph || ''; $('log-light').value = m.ppfd || m.lux || ''; $('log-light-unit').value = m.ppfd ? 'ppfd' : 'lux'; $('log-co2').value = m.co2 || '';
       (e.photos || []).forEach(n => pfPhotos.push({ name: n, url: photoUrl[cur.id + '/' + n] || '' }));
     } else {
       $('log-date').value = today();
@@ -758,6 +765,8 @@
       for (const [id, k] of [['log-temp', 'temp'], ['log-wtemp', 'waterTemp'], ['log-humidity', 'humidity'], ['log-ec', 'ec'], ['log-ph', 'ph'], ['log-co2', 'co2']]) {
         const p = recent.find(x => x.metrics && x.metrics[k]); if (p) carry(id, p.metrics[k]);
       }
+      const lit = recent.find(x => x.metrics && (x.metrics.lux || x.metrics.ppfd)), unit = lit && lit.metrics.ppfd ? 'ppfd' : 'lux';
+      $('log-light-unit').value = unit; if (lit) carry('log-light', lit.metrics[unit]);
     }
     updateDayHours(); blank = formText(); formNo++;
     $('pf-form-title').textContent = pfEditId ? '게시글 수정' : '새 재배 활동 일지 작성';
@@ -772,9 +781,10 @@
     const head = `L-${date.replace(/-/g, '')}-`;
     return head + pad(c.posts.reduce((m, p) => p !== but && (p.task || '').startsWith(head) ? Math.max(m, parseInt(p.task.slice(head.length), 10) || 0) : m, 0) + 1, 2);
   }
-  const LIMITS = [['log-temp', '온도', -30, 60], ['log-wtemp', '수온', -5, 60], ['log-humidity', '습도', 0, 100], ['log-ec', 'EC', 0, 20], ['log-ph', 'pH', 0, 14], ['log-co2', 'CO₂', 0, 10000]];
+  const LIMITS = [['log-temp', '온도', -30, 60], ['log-wtemp', '수온', -5, 60], ['log-humidity', '습도', 0, 100], ['log-ec', 'EC', 0, 20], ['log-ph', 'pH', 0, 14], ['log-light', '광량', 0, 200000], ['log-co2', 'CO₂', 0, 10000]];
   function badMetric() { // 있을 수 없는 측정값이면 알리고 그 칸으로
-    for (const [id, n, lo, hi] of LIMITS) {
+    for (let [id, n, lo, hi] of LIMITS) {
+      if (id === 'log-light' && $('log-light-unit').value === 'ppfd') hi = 5000;
       const el = $(id), x = el.value.trim();
       if (!el.validity.badInput && (x === '' || (Number(x) >= lo && Number(x) <= hi))) continue;
       toast(x === '' ? `${n} 값을 숫자로 적어 주세요.` : `${n} 값 ${x}을(를) 확인해 주세요. ${lo}~${hi} 사이만 저장됩니다.`, 'error'); el.focus(); return true;
@@ -794,7 +804,7 @@
     if (!stage) { toast('현재 생육 단계를 입력해 주세요.', 'error'); $('log-stage').focus(); return false; }
     if (badMetric()) return false;
     const dayStart = v('log-day-start'), dayEnd = v('log-day-end');
-    const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), co2: v('log-co2') };
+    const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), [v('log-light-unit')]: v('log-light'), co2: v('log-co2') };
     const dk = draftKey(c, pfEditId); saving = true;
     try {
       await refresh(c);
@@ -878,8 +888,11 @@
   const dot = d => esc((d || '').replace(/-/g, '.'));
   function postBody(e, photo) {
     const m = e.metrics || {}, imgs = photoSrcs(cur, e);
-    const meas = METRICS.filter(x => x.k !== 'dayHours' && m[x.k]).map(x => `<div><small>${x.n}</small><b>${esc(m[x.k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>`);
-    if (m.dayStart && m.dayEnd) meas.push(`<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>`);
+    const cell = k => {
+      if (k === 'dayHours') return m.dayStart && m.dayEnd ? `<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>` : '';
+      const x = METRICS.find(y => y.k === k); return m[k] ? `<div><small>${x.n}</small><b>${esc(m[k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>` : '';
+    };
+    const meas = GROUPS.map(g => g.map(cell).join('')).filter(Boolean).map(g => `<section>${g}</section>`);
     return `<div class="pr-head">${e.no ? `<span class="pr-no">No.${pad(e.no, 3)}</span>` : ''}<h2>${esc(e.task)}</h2><span class="pr-stage">${esc(e.stage)}</span><span class="pr-date">${dot(e.date)}</span></div>
       ${meas.length ? `<div class="pr-meas">${meas.join('')}</div>` : ''}
       ${e.memo ? `<div class="pr-text"><b>생육 관찰</b><p>${esc(e.memo)}</p></div>` : ''}
@@ -935,7 +948,10 @@
   // 현장 실측 환경 데이터 누적 그래프 (외부 라이브러리 없이 SVG로 그림)
   window.renderChart = function () {
     const sel = $('chart-metric'), box = $('pf-chart');
-    if (!sel.options.length) sel.innerHTML = METRICS.map(x => `<option value="${x.k}">${x.n}${x.u ? ` (${x.u})` : ''}</option>`).join('');
+    const has = k => cur && cur.posts.some(p => p.metrics && p.metrics[k]), old = sel.value; // 광량은 쓰는 단위만 보임
+    const show = METRICS.filter(x => x.k === 'lux' ? has('lux') || !has('ppfd') : x.k !== 'ppfd' || has('ppfd'));
+    sel.innerHTML = show.map(x => `<option value="${x.k}">${x.n}${x.u ? ` (${x.u})` : ''}</option>`).join('');
+    if (show.some(x => x.k === old)) sel.value = old;
     const mt = METRICS.find(x => x.k === sel.value) || METRICS[0], type = $('chart-type').value;
     const pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, v: parseFloat((e.metrics || {})[mt.k]) }))
       .filter(p => p.d && isFinite(p.v)).sort((a, b) => a.d.localeCompare(b.d) || a.no - b.no);
@@ -1361,6 +1377,7 @@
   })();
 
   $('pf-form-card').addEventListener('input', e => { e.target.classList.remove('carried'); touchDraft(); });
+  $('log-light-unit').onchange = () => { if ($('log-light').classList.contains('carried')) { $('log-light').value = ''; touchDraft(); } }; // 이어받은 값은 다른 단위의 값이므로 비움
   $('stage-clear').onclick = () => { const el = $('log-stage'); el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.focus(); };
   // 측정값·생육 단계 칸을 처음 누르면 값을 모두 선택 → 바로 새 값을 칠 수 있게. 한 번 더 누르면 원하는 자리에 커서
   $('pf-form-card').querySelectorAll('input[type=number], #log-stage').forEach(el => {
