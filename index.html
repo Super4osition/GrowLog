@@ -7,6 +7,11 @@
   <title>Grow Log</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" sizes="180x180" href="favicon.png">
+  <script>
+    // 아이폰·아이패드: 홈 화면 아이콘으로 열면 사파리와 따로 도는 앱처럼 열리게 함 (사파리의 7일 자료 삭제를 피함)
+    const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    if (IS_IOS) document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grow Log"><link rel="apple-touch-icon" href="favicon.png">');
+  </script>
   <!--
     Grow Log (재배 포트폴리오 단독판) — 작물·품종 라이브러리 없이 혼자 쓰는 재배 기록·사진 일지
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
@@ -181,8 +186,8 @@
           <button id="folder-btn" onclick="pickFolder()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5" title="글과 사진을 저장할 내 PC 폴더를 고릅니다">
             <span aria-hidden="true">📂</span><span id="folder-status">폴더 연결</span>
           </button>
-          <button id="sync-btn" onclick="syncDrive()" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold border border-sky-200 transition flex items-center gap-1.5" title="구글 드라이브와 기록·사진을 맞춥니다. 다른 PC·휴대폰의 기록과 합쳐집니다">
-            <span aria-hidden="true">☁️</span><span>Sync</span>
+          <button id="sync-btn" onclick="syncDrive()" class="relative px-3 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold border border-sky-200 transition flex items-center gap-1.5" title="구글 드라이브와 기록·사진을 맞춥니다. 다른 PC·휴대폰의 기록과 합쳐집니다">
+            <span aria-hidden="true">☁️</span><span>Sync</span><span id="sync-ok" class="hidden" aria-hidden="true">✓</span><span id="sync-n" class="hidden absolute -top-2 -right-2 min-w-[20px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] leading-5 text-center"></span>
           </button>
           <div class="relative flex-1 sm:flex-initial min-w-[200px]">
             <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
@@ -211,7 +216,7 @@
         <button onclick="reload()" class="px-2 py-0.5 rounded bg-white border border-indigo-300 hover:bg-indigo-100 font-semibold text-indigo-800"><span class="mr-1" aria-hidden="true">🔄</span>폴더에서 다시 읽기</button>
       </div>
       <div id="browser-bar" class="hidden py-1.5 px-3 mb-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900">
-        <span>⚠️ <strong>이 브라우저 안에만 저장 중</strong> — 브라우저 기록을 지우면 함께 사라집니다. 가끔 “백업 파일 받기”로 내 PC에 보관하세요. (Chrome·Edge로 열면 내 PC 폴더에 바로 저장됩니다)</span>
+        <span id="browser-note">⚠️ <strong>이 브라우저 안에만 저장 중</strong> — 브라우저 기록을 지우면 함께 사라집니다. 가끔 “백업 파일 받기”로 내 PC에 보관하세요. (Chrome·Edge로 열면 내 PC 폴더에 바로 저장됩니다)</span>
         <span class="flex items-center gap-2">
           <button onclick="exportBackup()" class="px-2 py-0.5 rounded bg-white border border-amber-300 hover:bg-amber-100 font-semibold">⬇ 백업 파일 받기</button>
           <label class="px-2 py-0.5 rounded bg-white border border-amber-300 hover:bg-amber-100 font-semibold cursor-pointer">⬆ 백업 불러오기<input type="file" accept=".json,application/json" class="hidden" onchange="importBackup(event)"></label>
@@ -277,6 +282,8 @@
                   <div class="flex gap-1"><input type="number" step="10" id="log-light" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><select id="log-light-unit" aria-label="광량 단위" class="px-1 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><option value="lux">lux</option><option value="ppfd">PPFD</option></select></div></div>
                 <div class="flex-1 min-w-0"><label class="block text-[11px] text-slate-500">CO₂ (ppm)</label><input type="number" step="10" id="log-co2" placeholder="800" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"></div>
               </div>
+              <details id="harvest-box" class="mt-2"><summary class="inline-block cursor-pointer select-none py-1 text-[11px] font-semibold text-emerald-700" onclick="if(!this.parentNode.open)setTimeout(()=>$('log-harvest').focus())">🧺 수확량 적기</summary>
+                <div class="flex gap-1 mt-1 sm:w-60"><input type="number" step="1" min="0" id="log-harvest" aria-label="수확량" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><select id="log-harvest-unit" aria-label="수확량 단위" class="px-1 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg"><option>g</option><option>kg</option><option>개</option></select></div></details>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -317,6 +324,7 @@
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>Grow Log 게시판</h3>
             <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/기록/</code>에 글, <code>GrowLog/사진/</code>에 사진이 저장됩니다.</p>
+            <p id="harvest-sum" class="hidden mt-1.5 text-sm font-bold text-emerald-700"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <button type="button" id="write-btn" onclick="openForm()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-bold shadow-sm transition flex items-center gap-1.5"><span aria-hidden="true">✏️</span>글쓰기</button>
@@ -494,6 +502,9 @@
     store = BrowserStore; mode = 'browser';
     $('folder-status').textContent = '브라우저 안에 저장';
     $('browser-bar').classList.remove('hidden');
+    if (IS_IOS) $('browser-note').innerHTML = navigator.standalone
+      ? '📱 기록은 이 아이폰 안에만 있습니다. 가끔 “백업 파일 받기”를 눌러 보관해 주세요.'
+      : '📱 <strong>아이폰은 먼저 “홈 화면에 추가”를 해 주세요.</strong> 사파리의 공유 버튼 → 홈 화면에 추가 → 그 아이콘으로 열기. 여기서 그냥 쓰면 기록이 지워질 수 있습니다. (이미 쓴 기록은 “백업 파일 받기”로 받아 아이콘으로 연 화면에서 불러오세요)';
     loadAll().catch(() => showGate('이 브라우저(또는 비공개 창)에서는 기록을 저장할 수 없습니다.<br><b>Chrome 또는 Edge</b>로 열어 주세요.'));
   }
 
@@ -555,6 +566,7 @@
     s.innerHTML = crops.length ? crops.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${c.posts.length})</option>`).join('') : '<option value="">작물 없음 — ＋ 새 작물</option>';
     if (cur) s.value = cur.id;
     $('crop-rename-btn').classList.toggle('hidden', !cur);
+    showPending();
     $('crop-title').textContent = cur ? `${cur.name} · ` : '';
   }
   window.selectCrop = async function (id) {
@@ -694,7 +706,7 @@
   // ------------------------------------------------------------------
   // 글쓰기·저장·삭제
   // ------------------------------------------------------------------
-  const FIELDS = ['log-task', 'log-memo', 'log-issue', 'log-day-start', 'log-day-end', 'log-temp', 'log-wtemp', 'log-humidity', 'log-ec', 'log-ph', 'log-light', 'log-light-unit', 'log-co2'];
+  const FIELDS = ['log-task', 'log-memo', 'log-issue', 'log-day-start', 'log-day-end', 'log-temp', 'log-wtemp', 'log-humidity', 'log-ec', 'log-ph', 'log-light', 'log-light-unit', 'log-co2', 'log-harvest', 'log-harvest-unit'];
   // 일장: 시작~끝 시각으로 총 시간 계산 (끝이 시작보다 이르면 다음 날로 봄)
   function dayHours(a, b) {
     if (!a || !b) return '';
@@ -707,8 +719,9 @@
   // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
   const METRICS = [
     { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' },
+    { k: 'cutG', n: '하루 수확량', u: 'g', c: '#ea580c' }, { k: 'cutGsum', n: '누적 수확량', u: 'g', c: '#c2410c' }, { k: 'cutN', n: '하루 수확 개수', u: '개', c: '#ea580c' }, { k: 'cutNsum', n: '누적 수확 개수', u: '개', c: '#c2410c' }, // 적은 작물에서만 보임. g·kg은 합치고 개수는 따로
     { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' }];
-  const GROUPS = [['temp', 'waterTemp', 'humidity', 'ec', 'ph'], ['dayHours', 'lux', 'ppfd', 'co2']]; // 글 보기·출력의 두 줄 (입력 양식과 같음)
+  const GROUPS = [['temp', 'waterTemp', 'humidity', 'ec', 'ph'], ['dayHours', 'lux', 'ppfd', 'co2'], ['harvest']]; // 글 보기·출력의 줄 (입력 양식과 같음). 수확량은 적은 글에만 나옴
   function stageList() {
     const used = []; (cur ? cur.posts : []).forEach(p => { if (p.stage && !used.includes(p.stage)) used.push(p.stage); });
     return used;
@@ -741,6 +754,7 @@
     const old = id && c.posts.find(p => p.id === id);
     for (const [k, x] of Object.entries(d.f)) { $(k).value = x; $(k).classList.toggle('carried', (d.carried || []).includes(k)); }
     pfPhotos = d.photos.map(p => p.pic ? { blob: pics[p.pic], pic: p.pic, kept: draftKey(c, id) } : p).filter(p => p.blob || (old && (old.photos || []).includes(p.name))).map(p => p.blob ? Object.assign(p, { url: URL.createObjectURL(p.blob) }) : { name: p.name, url: photoUrl[c.id + '/' + p.name] || '' });
+    if ($('log-harvest').value) $('harvest-box').open = true;
     updateDayHours(); renderPhotoGrid();
     toast(old && (old.u || 0) !== d.u ? '쓰던 내용을 이어서 엽니다. 그 사이 이 글이 바뀌었으니 확인해 주세요.' : '쓰던 글을 이어서 엽니다. 필요 없으면 [취소]를 누르세요.', 'info');
   }
@@ -783,7 +797,7 @@
     if (e) {
       pfEditId = e.id; const m = e.metrics || {};
       $('log-date').value = e.date || ''; $('log-stage').value = e.stage || ''; $('log-task').value = e.task || ''; $('log-memo').value = e.memo || ''; $('log-issue').value = e.issue || '';
-      $('log-day-start').value = m.dayStart || ''; $('log-day-end').value = m.dayEnd || ''; $('log-wtemp').value = m.waterTemp || ''; $('log-temp').value = m.temp || ''; $('log-humidity').value = m.humidity || ''; $('log-ec').value = m.ec || ''; $('log-ph').value = m.ph || ''; $('log-light').value = m.ppfd || m.lux || ''; $('log-light-unit').value = m.ppfd ? 'ppfd' : 'lux'; $('log-co2').value = m.co2 || '';
+      $('log-day-start').value = m.dayStart || ''; $('log-day-end').value = m.dayEnd || ''; $('log-wtemp').value = m.waterTemp || ''; $('log-temp').value = m.temp || ''; $('log-humidity').value = m.humidity || ''; $('log-ec').value = m.ec || ''; $('log-ph').value = m.ph || ''; $('log-light').value = m.ppfd || m.lux || ''; $('log-light-unit').value = m.ppfd ? 'ppfd' : 'lux'; $('log-co2').value = m.co2 || ''; $('log-harvest').value = m.harvest || ''; $('log-harvest-unit').value = m.harvestUnit || 'g';
       (e.photos || []).forEach(n => pfPhotos.push({ name: n, url: photoUrl[cur.id + '/' + n] || '' }));
     } else {
       $('log-date').value = today();
@@ -799,7 +813,9 @@
       }
       const lit = recent.find(x => x.metrics && (x.metrics.lux || x.metrics.ppfd)), unit = lit && lit.metrics.ppfd ? 'ppfd' : 'lux';
       $('log-light-unit').value = unit; if (lit) carry('log-light', lit.metrics[unit]);
+      const cut = recent.find(x => x.metrics && x.metrics.harvest); $('log-harvest-unit').value = cut ? cut.metrics.harvestUnit : 'g'; // 수확량은 단위만 이어받음 (값까지 이어지면 합계가 틀어짐)
     }
+    $('harvest-box').open = !!$('log-harvest').value || (!e && !!(cur.posts.length && sorted(cur.posts)[0].metrics || {}).harvest); // 평소엔 접어 두고, 바로 앞 글에 수확량이 있으면(수확기) 펼침
     updateDayHours(); blank = formText(); formNo++;
     $('pf-form-title').textContent = pfEditId ? '게시글 수정' : '새 재배 활동 일지 작성';
     renderPhotoGrid();
@@ -813,13 +829,13 @@
     const head = `L-${date.replace(/-/g, '')}-`;
     return head + pad(c.posts.reduce((m, p) => p !== but && (p.task || '').startsWith(head) ? Math.max(m, parseInt(p.task.slice(head.length), 10) || 0) : m, 0) + 1, 2);
   }
-  const LIMITS = [['log-temp', '온도', -30, 60], ['log-wtemp', '수온', -5, 60], ['log-humidity', '습도', 0, 100], ['log-ec', 'EC', 0, 20], ['log-ph', 'pH', 0, 14], ['log-light', '광량', 0, 200000], ['log-co2', 'CO₂', 0, 10000]];
+  const LIMITS = [['log-temp', '온도', -30, 60], ['log-wtemp', '수온', -5, 60], ['log-humidity', '습도', 0, 100], ['log-ec', 'EC', 0, 20], ['log-ph', 'pH', 0, 14], ['log-light', '광량', 0, 200000], ['log-co2', 'CO₂', 0, 10000], ['log-harvest', '수확량', 0, 1000000]];
   function badMetric() { // 있을 수 없는 측정값이면 알리고 그 칸으로
     for (let [id, n, lo, hi] of LIMITS) {
       if (id === 'log-light' && $('log-light-unit').value === 'ppfd') hi = 5000;
       const el = $(id), x = el.value.trim();
       if (!el.validity.badInput && (x === '' || (Number(x) >= lo && Number(x) <= hi))) continue;
-      toast(x === '' ? `${n} 값을 숫자로 적어 주세요.` : `${n} 값 ${x}을(를) 확인해 주세요. ${lo}~${hi} 사이만 저장됩니다.`, 'error'); el.focus(); return true;
+      toast(x === '' ? `${n} 값을 숫자로 적어 주세요.` : `${n} 값 ${x}을(를) 확인해 주세요. ${lo}~${hi} 사이만 저장됩니다.`, 'error'); if (id === 'log-harvest') $('harvest-box').open = true; el.focus(); return true;
     }
     return false;
   }
@@ -837,6 +853,7 @@
     if (badMetric()) return false;
     const dayStart = v('log-day-start'), dayEnd = v('log-day-end');
     const metrics = { dayStart, dayEnd, dayHours: dayHours(dayStart, dayEnd), temp: v('log-temp'), waterTemp: v('log-wtemp'), humidity: v('log-humidity'), ec: v('log-ec'), ph: v('log-ph'), [v('log-light-unit')]: v('log-light'), co2: v('log-co2') };
+    if (Number(v('log-harvest'))) Object.assign(metrics, { harvest: v('log-harvest'), harvestUnit: v('log-harvest-unit') });
     const dk = draftKey(c, pfEditId); saving = true;
     try {
       await refresh(c);
@@ -921,6 +938,7 @@
     const m = e.metrics || {}, imgs = photoKeys(cur, e);
     const cell = k => {
       if (k === 'dayHours') return m.dayStart && m.dayEnd ? `<div><small>일장 ${esc(m.dayStart)}~${esc(m.dayEnd)}</small><b>${esc(hoursText(m.dayHours))}</b></div>` : '';
+      if (k === 'harvest') return m.harvest ? `<div><small>수확량</small><b>${esc(m.harvest)}</b><i>${esc(m.harvestUnit)}</i></div>` : '';
       const x = METRICS.find(y => y.k === k); return m[k] ? `<div><small>${x.n}</small><b>${esc(m[k])}</b>${x.u ? `<i>${x.u}</i>` : ''}</div>` : '';
     };
     const meas = GROUPS.map(g => g.map(cell).join('')).filter(Boolean).map(g => `<section>${g}</section>`);
@@ -929,6 +947,13 @@
       ${e.memo ? `<div class="pr-text"><b>생육 관찰</b><p>${esc(e.memo)}</p></div>` : ''}
       ${e.issue ? `<div class="pr-text issue"><b>특이사항 · 조치</b><p>${esc(e.issue)}</p></div>` : ''}
       ${imgs.length ? `<div class="pr-photos c${imgs.length === 1 ? 1 : imgs.length <= 4 ? 2 : 3}">${imgs.map(photo).join('')}</div>` : ''}`;
+  }
+  const cutOf = (m, k) => !m || !m.harvest || /^cutN/.test(k) !== (m.harvestUnit === '개') ? NaN : Number(m.harvest) * (m.harvestUnit === 'kg' ? 1000 : 1); // 그날 거둔 양
+  function harvestSum(posts) { // g·kg은 합치고 개수는 따로
+    let g = 0, n = 0;
+    for (const { metrics: m } of posts) if (m && m.harvest) { const x = Number(m.harvest) || 0; if (m.harvestUnit === '개') n += x; else g += m.harvestUnit === 'kg' ? x * 1000 : x; }
+    const t = x => (Math.round(x * 100) / 100).toLocaleString('ko-KR');
+    return [g && (g >= 10000 ? t(g / 1000) + 'kg' : t(g) + 'g'), n && t(n) + '개'].filter(Boolean).join(' · ');
   }
   function detail(e) {
     const big = bigPhotos(photoKeys(cur, e).length);
@@ -950,6 +975,7 @@
   window.render = function () {
     const box = $('pf-list'), all = cur ? cur.posts : [];
     $('count-badge').textContent = `${all.length}건`;
+    const hv = harvestSum(all); $('harvest-sum').textContent = hv && `🧺 누적 수확 ${hv}`; $('harvest-sum').classList.toggle('hidden', !hv);
     renderChart();
     const f = $('stage-filter'), fv = f.value, used = stageList();
     f.innerHTML = '<option value="ALL">전체 생육 단계</option>' + used.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
@@ -981,19 +1007,26 @@
   // 현장 실측 환경 데이터 누적 그래프 (외부 라이브러리 없이 SVG로 그림)
   window.renderChart = function () {
     const sel = $('chart-metric'), box = $('pf-chart');
-    const has = k => cur && cur.posts.some(p => p.metrics && p.metrics[k]), old = sel.value; // 광량은 쓰는 단위만 보임
-    const show = METRICS.filter(x => x.k === 'lux' ? has('lux') || !has('ppfd') : x.k !== 'ppfd' || has('ppfd'));
-    sel.innerHTML = show.map(x => `<option value="${x.k}">${x.n}${x.u ? ` (${x.u})` : ''}</option>`).join('');
+    const has = k => cur && cur.posts.some(p => p.metrics && (/^cut/.test(k) ? cutOf(p.metrics, k) : p.metrics[k])), old = sel.value; // 광량은 쓰는 단위만 보임
+    const show = METRICS.filter(x => x.k === 'lux' ? has('lux') || !has('ppfd') : !/^(ppfd|cut)/.test(x.k) || has(x.k));
+    sel.innerHTML = show.map(x => `<option value="${x.k}">${x.n}${x.u && !/^cut/.test(x.k) ? ` (${x.u})` : ''}</option>`).join('');
     if (show.some(x => x.k === old)) sel.value = old;
-    const mt = METRICS.find(x => x.k === sel.value) || METRICS[0], type = $('chart-type').value;
-    const pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, v: parseFloat((e.metrics || {})[mt.k]) }))
+    let mt = METRICS.find(x => x.k === sel.value) || METRICS[0]; const cut = /^cut/.test(mt.k), type = $('chart-type').value;
+    let pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, v: cut ? cutOf(e.metrics, mt.k) : parseFloat((e.metrics || {})[mt.k]) }))
       .filter(p => p.d && isFinite(p.v)).sort((a, b) => a.d.localeCompare(b.d) || a.no - b.no);
     if (!pts.length) { box.innerHTML = `<p class="text-sm text-slate-400 text-center py-10">${mt.n} 값이 입력된 게시글이 아직 없습니다.</p>`; return; }
+    const r2 = v => Math.round(v * 100) / 100;
+    if (cut) { // 같은 날 거둔 것은 합치고, 누적이면 날짜순으로 더해 감
+      const day = {}; pts.forEach(p => { day[p.d] = (day[p.d] || 0) + p.v; });
+      let t = 0; pts = Object.entries(day).map(([d, v]) => ({ d, v: /sum$/.test(mt.k) ? t += v : v }));
+      const kg = /^cutG/.test(mt.k) && Math.max(...pts.map(p => p.v)) >= 10000; if (kg) mt = Object.assign({}, mt, { u: 'kg' });
+      pts.forEach(p => { p.v = r2(kg ? p.v / 1000 : p.v); });
+    }
     const W = 800, H = 260, L = 48, Rm = 16, T = 16, B = 40;
     let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
-    if (type === 'bar') lo = Math.min(0, lo);
+    if (type === 'bar' || cut) lo = Math.min(0, lo);
     if (lo === hi) { lo -= 1; hi += 1; }
-    const pad = (hi - lo) * 0.1; if (type !== 'bar' || lo < 0) lo -= pad; hi += pad;
+    const pad = (hi - lo) * 0.1; if (!cut && type !== 'bar' || lo < 0) lo -= pad; hi += pad;
     const n = pts.length, step = (W - L - Rm) / n;
     const X = i => L + step * (i + 0.5), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
     const fmt = v => Math.abs(hi - lo) >= 20 ? Math.round(v) : Math.round(v * 10) / 10;
@@ -1011,7 +1044,7 @@
     }
     const vals = pts.map(p => p.v), avg = vals.reduce((a, b) => a + b, 0) / n;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${mt.n} 누적 그래프">${g}</svg>
-      <p class="text-xs text-slate-500 mt-1 text-right">${n}건 · 최저 ${Math.min(...vals)} · 평균 ${Math.round(avg * 10) / 10} · 최고 ${Math.max(...vals)}${mt.u ? ' ' + mt.u : ''}</p>`;
+      <p class="text-xs text-slate-500 mt-1 text-right">${cut ? `수확한 날 ${n}일 · ` + (/sum$/.test(mt.k) ? `합계 ${vals[n - 1].toLocaleString('ko-KR')}${mt.u}` : `하루 평균 ${r2(avg).toLocaleString('ko-KR')}${mt.u} · 가장 많은 날 ${Math.max(...vals).toLocaleString('ko-KR')}${mt.u}`) : `${n}건 · 최저 ${Math.min(...vals)} · 평균 ${Math.round(avg * 10) / 10} · 최고 ${Math.max(...vals)}${mt.u ? ' ' + mt.u : ''}`}</p>`;
   };
 
   // 사진 크게 보기
@@ -1143,6 +1176,19 @@
     const m = syncMemo(); if (!m.at) return;
     $('sync-info').textContent = `☁️ 마지막 Sync: ${m.at} · ${m.email}`; $('sync-info').classList.remove('hidden');
   }
+  // 마지막 Sync 때 맞춘 글의 고친 때(seen)와 지금을 견주어, 아직 안 올린 글(새 글·고친 글·지운 글·고친 작물 이름) 수를 버튼에 표시. Sync를 안 쓰면 표시 안 함
+  const nowSeen = () => Object.fromEntries(crops.flatMap(c => [...c.posts.map(p => [p.id, p.u || 0]), ...(c.nu ? [['name:' + c.id, c.nu]] : [])]));
+  function pendingCount(m) {
+    const now = nowSeen(), gone = crops.flatMap(c => Object.entries(c.dels));
+    if (m.seen) return Object.keys(now).filter(k => now[k] !== m.seen[k]).length + gone.filter(([id]) => id in m.seen).length;
+    const t = new Date(m.at.replace(' ', 'T')).getTime() + 60000; // seen을 적기 전 판에서 맞춘 경우: 시각으로 견줌
+    return Object.values(now).filter(u => u > t).length + gone.filter(x => x[1] > t).length;
+  }
+  function showPending() {
+    const m = syncMemo(), on = !!(m.at && store), n = on ? pendingCount(m) : 0, b = $('sync-n');
+    b.textContent = n; b.classList.toggle('hidden', !n); $('sync-ok').classList.toggle('hidden', !on || !!n);
+    $('sync-btn').setAttribute('aria-label', n ? `Sync, 안 올린 글 ${n}건` : 'Sync');
+  }
   const ask = (title, msg) => new Promise(res => confirmBox(title, msg, () => res(true), () => res(false)));
 
   function loadGoogle() {
@@ -1232,8 +1278,8 @@
       if (last && last !== email && !await ask('다른 구글 계정입니다', `지난번에는 ${last} 계정과 맞췄습니다. 이번에는 ${email} 계정의 드라이브와 합칠까요?`)) { token = null; return; }
       m.classList.remove('hidden'); m.classList.add('flex'); step('기록을 비교하고 있습니다…');
       const n = await syncOnce(step), d = new Date();
-      try { localStorage.setItem(SYNC_KEY, JSON.stringify({ email, at: `${today()} ${pad(d.getHours())}:${pad(d.getMinutes())}` })); } catch (e) { /* 무시 */ }
-      showSyncInfo();
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify({ email, at: `${today()} ${pad(d.getHours())}:${pad(d.getMinutes())}`, seen: nowSeen() })); } catch (e) { /* 무시 */ }
+      showSyncInfo(); showPending();
       const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`, n.name && `작물 이름 ${n.name}개`].filter(Boolean).join(' · ');
       toast(msg ? `Sync를 마쳤습니다: ${msg}` : '이미 최신입니다 👍', 'success');
     } catch (e) { console.error(e); toast(e.message, 'error'); }
