@@ -517,7 +517,7 @@
     if (bad.length) toast(`읽지 못한 파일 ${bad.length}개는 건너뛰었습니다: ${bad.join(', ')}`, 'error');
     let want = null; try { want = JSON.parse(localStorage.getItem(LS_KEY) || '{}').crop; } catch (e) { /* 무시 */ }
     cur = crops.find(c => c.id === (cur && cur.id)) || crops.find(c => c.id === want) || crops[0] || null;
-    await loadPhotos(cur); renderCrops(); render(); await resumeDraft();
+    renderCrops(); render(); loadRest(cur); await resumeDraft();
     return bad;
   };
   // dels: 지운 글 번호와 지운 때 — 다음 Sync에서 다른 기기에도 "지웠음"을 알리기 위해 적어 둠
@@ -562,7 +562,7 @@
     cur = crops.find(c => c.id === id) || null; pfViewId = null; pfPage = 1;
     try { localStorage.setItem(LS_KEY, JSON.stringify({ crop: id })); } catch (e) { /* 무시 */ }
     $('stage-filter').value = 'ALL'; $('search-input').value = '';
-    await loadPhotos(cur); renderCrops(); render();
+    renderCrops(); render(); loadRest(cur);
   };
   let renaming = null; // 이름을 고치는 중인 작물 (없으면 새 작물)
   const sortCrops = () => crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -651,14 +651,24 @@
   }
   window.movePhoto = (i, d) => { const j = i + d; if (j < 0 || j >= pfPhotos.length) return; [pfPhotos[i], pfPhotos[j]] = [pfPhotos[j], pfPhotos[i]]; renderPhotoGrid(); touchDraft(); };
   window.removePhoto = i => { pfPhotos.splice(i, 1); renderPhotoGrid(); touchDraft(); };
-  async function loadPhotos(c) {
-    if (!c) return;
-    for (const e of c.posts) for (const n of e.photos || []) {
-      const k = c.id + '/' + n; if (k in photoUrl) continue;
-      try { const f = await store.read(`${PHOTO_DIR}/${c.id}/${n}`); photoUrl[k] = f ? URL.createObjectURL(f) : ''; } catch (err) { photoUrl[k] = ''; }
-    }
+  // 사진은 화면을 먼저 띄운 뒤에 읽음: 보이는 것부터(render), 나머지는 뒤에서(loadPhotos). 다 읽은 사진은 그 자리에 끼워 넣음
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', picWait = {};
+  function readPhoto(c, n) {
+    const k = c.id + '/' + n; if (k in photoUrl) return;
+    return picWait[k] || (picWait[k] = store.read(`${PHOTO_DIR}/${k}`).then(f => { photoUrl[k] = f ? URL.createObjectURL(f) : ''; showPhoto(k); }).catch(e => console.error(e)).finally(() => { delete picWait[k]; }));
   }
-  const photoSrcs = (c, e) => (e.photos || []).map(n => photoUrl[c.id + '/' + n]).filter(Boolean);
+  async function loadPhotos(c, posts = c ? c.posts : [], go = () => true) {
+    const list = posts.flatMap(e => e.photos || []); let i = 0;
+    const work = async () => { while (i < list.length && go()) await readPhoto(c, list[i++]); };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(work));
+  }
+  const loadRest = c => { if (c) loadPhotos(c, c.posts, () => cur === c); };
+  function showPhoto(k) {
+    const at = [...document.querySelectorAll('#pf-list img[data-k]')].filter(x => x.dataset.k === k);
+    if (at.length && !photoUrl[k]) render(); else at.forEach(x => { x.src = photoUrl[k]; }); // 없는 파일이면 자리를 뺌
+    const v = viewer.list.find(x => x.k === k); if (v && photoUrl[k]) { v.s = photoUrl[k]; if (v === viewer.list[viewer.i]) stepPhotoViewer(0); }
+  }
+  const photoSrcs = (c, e) => (e.photos || []).map(n => c.id + '/' + n).filter(k => photoUrl[k] !== '').map(k => ({ k, s: photoUrl[k] || BLANK }));
 
   // ------------------------------------------------------------------
   // 글쓰기·저장·삭제
@@ -742,6 +752,7 @@
   window.viewPost = async function (id) { if (await leaveForm()) { pfViewId = id; render(); } };
   window.openForm = async function (editId) {
     if (!await leaveForm()) return;
+    if (cur && editId) await loadPhotos(cur, cur.posts.filter(p => p.id === editId));
     if (!cur) { toast('먼저 오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 주세요.', 'error'); return; }
     const used = stageList();
     $('stage-options').innerHTML = [...used, ...STAGE_HINTS.filter(s => !used.includes(s))].map(s => `<option value="${esc(s)}">`).join('');
@@ -829,7 +840,6 @@
       if (!await save(c)) { c.posts = before; return false; } // 저장 못 했으면 쓰던 글을 그대로 둠
       if (old) for (const n of old.photos || []) if (!names.includes(n)) await dropPhoto(c, n, old); // 수정하면서 뺀 사진은 보관함으로
       await dropDraft(dk);
-      await loadPhotos(c);
       formNo++; pfEditId = null; pfPhotos = []; pfViewId = entry.id;
       $('pf-form-card').classList.add('hidden');
       renderCrops(); render();
@@ -859,7 +869,7 @@
       if (!await save(c)) { c.posts = before; delete c.dels[id]; return; }
       pfViewId = null; dropDraft(draftKey(c, id)); if (pfEditId === id) cancelForm(); renderCrops(); render();
       for (const n of e.photos || []) await dropPhoto(c, n, e);
-      await loadPhotos(c); renderCrops(); render();
+      renderCrops(); render();
       toast('게시글을 삭제했습니다 (backup/deleted로 이동).', 'info');
     });
   };
@@ -912,7 +922,7 @@
           <button type="button" onclick="deletePost('${e.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50">🗑 삭제</button>
         </div>
       </div>
-      <div class="pr-view">${postBody(e, (s, i) => `<button type="button" onclick="openPhotoViewer('${e.id}',${i})" title="크게 보기"><img src="${s}" alt=""></button>`)}</div>
+      <div class="pr-view">${postBody(e, (x, i) => `<button type="button" onclick="openPhotoViewer('${e.id}',${i})" title="크게 보기"><img src="${x.s}" data-k="${esc(x.k)}" loading="lazy" alt=""></button>`)}</div>
     </article>`;
   }
   window.render = function () {
@@ -922,7 +932,7 @@
     const f = $('stage-filter'), fv = f.value, used = stageList();
     f.innerHTML = '<option value="ALL">전체 생육 단계</option>' + used.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
     f.value = used.includes(fv) ? fv : 'ALL';
-    if (pfViewId) { const e = all.find(p => p.id === pfViewId); if (e) { box.innerHTML = detail(e); return; } pfViewId = null; }
+    if (pfViewId) { const e = all.find(p => p.id === pfViewId); if (e) { box.innerHTML = detail(e); loadPhotos(cur, [e]); return; } pfViewId = null; }
     const list = sorted(filtered());
     if (!list.length) {
       box.innerHTML = `<div class="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500"><span class="text-3xl" aria-hidden="true">🌱</span><p class="text-sm font-semibold text-slate-700 mt-2">${!cur ? '아직 작물이 없습니다.' : all.length ? '검색 결과가 없습니다.' : '등록된 게시글이 없습니다.'}</p><p class="text-xs text-slate-400 mt-1">${!cur ? '오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 기록장을 만드세요.' : '오른쪽 위 [글쓰기]로 첫 Grow Log를 작성해 보세요.'}</p></div>`;
@@ -937,10 +947,11 @@
         <td class="py-3 px-3 text-center text-xs text-slate-400">${e.no ? pad(e.no, 3) : list.length - start - i}</td>
         <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${esc(e.date)}</td>
         <td class="py-3 px-3 hidden sm:table-cell"><span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-100 text-purple-800 whitespace-nowrap">${esc(e.stage)}</span></td>
-        <td class="py-3 px-3">${src ? `<div class="flex items-center gap-2.5"><img src="${src}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"><div class="min-w-0">${title}</div></div>` : title}</td>
+        <td class="py-3 px-3">${src ? `<div class="flex items-center gap-2.5"><img src="${src.s}" data-k="${esc(src.k)}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"><div class="min-w-0">${title}</div></div>` : title}</td>
         <td class="py-3 px-3 hidden md:table-cell text-xs text-slate-500 truncate max-w-[22rem]">${esc((e.memo || '').slice(0, 60))}</td>
       </tr>`;
     }).join('');
+    list.slice(start, start + PF_PER).forEach(e => { if ((e.photos || []).length) readPhoto(cur, e.photos[0]); });
     const pager = pages > 1 ? `<div class="flex justify-center gap-1.5 p-3 border-t border-slate-100 no-print">${Array.from({ length: pages }, (_, k) => `<button type="button" onclick="pfPage=${k + 1};render()" class="w-8 h-8 rounded-lg text-xs font-semibold ${k + 1 === pfPage ? 'bg-emerald-600 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}">${k + 1}</button>`).join('')}</div>` : '';
     box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden"><table class="w-full text-sm"><thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="py-2.5 px-3 w-14">번호</th><th class="py-2.5 px-3 text-left w-28">날짜</th><th class="py-2.5 px-3 text-left hidden sm:table-cell w-40">생육 단계</th><th class="py-2.5 px-3 text-left">제목</th><th class="py-2.5 px-3 text-left hidden md:table-cell">관찰 요약</th></tr></thead><tbody>${rows}</tbody></table>${pager}</div>`;
   };
@@ -993,7 +1004,7 @@
     viewer.i = Math.min(Math.max(viewer.i + d, 0), n - 1); // 처음과 끝에서 멈춤
     $('photo-prev').classList.toggle('invisible', viewer.i === 0);
     $('photo-next').classList.toggle('invisible', viewer.i === n - 1);
-    $('photo-viewer-img').src = viewer.list[viewer.i];
+    $('photo-viewer-img').src = viewer.list[viewer.i].s;
     $('photo-viewer-count').textContent = `${viewer.i + 1} / ${viewer.list.length}`;
   };
   window.closePhotoViewer = function () { const v = $('photo-viewer'); v.classList.add('hidden'); v.classList.remove('flex'); };
@@ -1051,11 +1062,12 @@
     $('print-range').textContent = posts.length ? (first === last ? dot(first) : `${dot(first)} ~ ${dot(last)}`) : '';
     $('print-date').textContent = `기록 ${posts.length}건 · 출력일 ${dot(today())}`;
     $('pf-print-all').innerHTML = posts.length ? posts.map(e => {
-      return `<article class="pr-post">${postBody(e, s => `<img src="${s}" alt="">`)}</article>`;
+      return `<article class="pr-post">${postBody(e, x => `<img src="${x.s}" alt="">`)}</article>`;
     }).join('') : '<p class="pr-post">조회된 게시글이 없습니다.</p>';
   }
   window.printLog = async function () { // 사진을 다 읽은 뒤에 인쇄 창을 엶 (휴대폰에서 사진이 빠지지 않게)
     if (!await leaveForm()) return;
+    await loadPhotos(cur);
     buildPrint();
     await Promise.all([...document.querySelectorAll('#pf-print-all img, #print-doc-header img')].map(i => i.decode().catch(() => {})));
     printReady = true; window.print();
@@ -1336,7 +1348,7 @@
       for (const c of dirty) await save(c);
       for (const key of Object.keys(photoUrl)) if (!photoUrl[key]) delete photoUrl[key];
       if (!cur) cur = crops[0] || null;
-      await loadPhotos(cur); renderCrops(); render();
+      renderCrops(); render(); loadRest(cur);
     }
     if ([...dirty].some(c => written.get(`${POST_DIR}/${c.id}.json`) !== postJson(c))) throw new Error('받은 기록을 저장하지 못했습니다. 저장 공간을 확인하고 다시 눌러 주세요.');
     return cnt;
