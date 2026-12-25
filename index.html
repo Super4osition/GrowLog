@@ -1185,7 +1185,7 @@
     const now = nowSeen(), gone = crops.flatMap(c => Object.entries(c.dels));
     if (m.seen) return Object.keys(now).filter(k => now[k] !== m.seen[k]).length + gone.filter(([id]) => id in m.seen).length;
     const t = new Date(m.at.replace(' ', 'T')).getTime() + 60000; // seen을 적기 전 판에서 맞춘 경우: 시각으로 견줌
-    return Object.values(now).filter(u => u > t).length + gone.filter(x => x[1] > t).length;
+    return Object.values(now).filter(u => u > t).length + gone.filter(([id, at]) => at > t && !(Number(id.split('-')[1]) > t)).length; // 그 뒤에 쓰고 지운 글은 올린 적이 없으므로 안 셈 (글 id에 쓴 때가 들어 있음)
   }
   function showPending() {
     const m = syncMemo(), on = !!(m.at && store), n = on ? pendingCount(m) : 0, b = $('sync-n');
