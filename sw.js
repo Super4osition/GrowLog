@@ -1,4 +1,4 @@
-// Grow Log를 인터넷 없이도 열리게 함 — 앱 파일만 기기에 보관 (기록·사진·구글 드라이브는 건드리지 않음)
+// GrowLog를 인터넷 없이도 열리게 함 — 앱 파일만 기기에 보관 (기록·사진·구글 드라이브는 건드리지 않음)
 // 화면(index.html): 늘 웹의 새것을 먼저 받고, 못 받거나 3초 넘게 걸리면 보관해 둔 것으로 엶
 // vendor/ 등: 보관해 둔 것을 먼저 씀 (파일 이름에 버전이 있음). 파일을 바꾸거나 더하면 CACHE 숫자를 올릴 것
 const CACHE = 'growlog-1', PAGE = './', FILES = [PAGE, 'vendor/tailwind-3.4.17.js', 'favicon.svg', 'favicon.png'];
