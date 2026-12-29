@@ -26,7 +26,7 @@
   <!--
     GrowLog (재배 포트폴리오 단독판) — 혼자 쓰는 재배 기록·사진 일지. 품종 목표는 스마트팜 자료를 읽어 비교만 함
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
-    - 저장: 고른 폴더(권하는 이름 smartfarm) 안의 "growlog" 폴더. 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
+    - 저장: 고른 폴더 안의 smartfarm/growlog 폴더 (smartfarm을 골랐으면 그 안의 growlog). 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
         records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
         photos/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
@@ -431,7 +431,7 @@
   const pad = (n, k = 2) => String(n).padStart(k, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
-  const DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
+  const FARM_DIR = 'smartfarm', DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
   let [POST_DIR, PHOTO_DIR] = DIRS;
   const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
@@ -499,7 +499,7 @@
   const FIRST_MSG = `키운 만큼 남는 재배 일지
     <span class="block mt-5 mb-2 font-bold text-slate-800">기록을 저장할 폴더만 정하면 시작됩니다</span>
     <span class="block text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5">${[
-      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더를 만들어 고릅니다 <span class="text-slate-500 whitespace-nowrap">(예: smartfarm)</span>', '물어보면 <b>허용</b>을 누릅니다'
+      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더 <b>smartfarm</b>을 만들어 고릅니다', '물어보면 <b>허용</b>을 누릅니다'
     ].map((t, i) => `<span class="flex gap-2.5"><b class="text-emerald-700">${i + 1}</b><span>${t}</span></span>`).join('')}</span>
     <span class="block mt-2 text-xs text-slate-500">전에 쓰던 폴더가 있으면 그 폴더를 고르세요</span>`;
   function showGate(msg, opts) {
@@ -548,18 +548,19 @@
       await useFolder(rememberedHandle);
     } catch (e) { toast(e.message, 'error'); }
   };
-  // 고른 폴더 안의 "growlog" 폴더에만 쓴다. 고른 폴더가 바로 그 폴더거나 예전 이름(GrowLog)이 있으면 그대로 써서 기록이 둘로 갈라지지 않게 함
+  // 어떤 폴더를 골라도 공식 구조 smartfarm/growlog가 되게 함. 전에 쓰던 growlog(예전 이름 GrowLog)가 있으면 그것을 이어 써서 기록이 갈라지지 않게 함
   async function dataDir(picked) {
-    const same = n => n.toLowerCase() === DATA_DIR;
-    if (same(picked.name)) return picked;
-    const found = []; for await (const [n, h] of picked.entries()) if (h.kind === 'directory' && same(n)) found.push(h);
-    if (found.length > 1) for (const h of found) for (const d of [DIRS[0], OLD_DIRS[0]]) if ((await FolderStore(h).list(d)).some(n => /\.json$/i.test(n))) return h; // 대소문자를 가리는 컴퓨터: 글이 있는 쪽
-    return found.find(h => h.name === DATA_DIR) || found[0] || picked.getDirectoryHandle(DATA_DIR, { create: true });
+    const is = (h, name) => h.name.toLowerCase() === name;
+    const inside = async (d, name) => { const a = []; for await (const h of d.values()) if (h.kind === 'directory' && is(h, name)) a.push(h); return a.sort((x, y) => (y.name === name) - (x.name === name)); };
+    const farms = is(picked, FARM_DIR) ? [picked] : await inside(picked, FARM_DIR), found = is(picked, DATA_DIR) ? [picked] : [];
+    for (const d of new Set([...farms, picked])) found.push(...await inside(d, DATA_DIR));
+    if (found.length > 1) for (const h of found) for (const d of [DIRS[0], OLD_DIRS[0]]) if ((await FolderStore(h).list(d)).some(n => /\.json$/i.test(n))) return h; // 여럿이면 글이 있는 쪽
+    return found[0] || (farms[0] || await picked.getDirectoryHandle(FARM_DIR, { create: true })).getDirectoryHandle(DATA_DIR, { create: true });
   }
   window.pickFolder = async function () {
     if (!('showDirectoryPicker' in window)) { toast('이 브라우저는 폴더 저장을 지원하지 않아 브라우저 안에 저장합니다.', 'info'); return; }
     try {
-      const picked = await window.showDirectoryPicker({ id: 'growlog', mode: 'readwrite' });
+      const picked = await window.showDirectoryPicker({ id: 'growlog', mode: 'readwrite', startIn: 'documents' });
       if ((await picked.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('폴더 사용을 허용하지 않았습니다.');
       const h = await dataDir(picked);
       const back = lost, was = cur && cur.id;
@@ -1558,7 +1559,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
     if (R.dir.home) return R.dir.home;
     const q = new URLSearchParams({ q: "trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='app' and value='smartfarm' }", fields: 'files(id,appProperties,parents)' });
     const old = ((await (await gfetch('/drive/v3/files?' + q)).json()).files || []).find(f => (f.appProperties || {}).k === 'dir' && f.appProperties.n === 'root');
-    return R.dir.home = old || await (await sendJson('/drive/v3/files?fields=id,parents', 'POST', { name: 'smartfarm', mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'home' } })).json();
+    return R.dir.home = old || await (await sendJson('/drive/v3/files?fields=id,parents', 'POST', { name: FARM_DIR, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'home' } })).json();
   }
   async function placeRoot(R) {
     const x = R.dir.root; if (x && x.at) return;
