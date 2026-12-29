@@ -26,7 +26,7 @@
   <!--
     GrowLog (재배 포트폴리오 단독판) — 혼자 쓰는 재배 기록·사진 일지. 품종 목표는 스마트팜 자료를 읽어 비교만 함
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
-    - 저장: 고른 폴더 안의 smartfarm/growlog 폴더 (smartfarm을 골랐으면 그 안의 growlog). 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
+    - 저장: 고른 폴더 안의 growlog 폴더 (growlog를 골랐으면 그 폴더). 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
         records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
         photos/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
@@ -431,7 +431,7 @@
   const pad = (n, k = 2) => String(n).padStart(k, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
-  const FARM_DIR = 'smartfarm', DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
+  const DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
   let [POST_DIR, PHOTO_DIR] = DIRS;
   const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
@@ -499,7 +499,7 @@
   const FIRST_MSG = `키운 만큼 남는 재배 일지
     <span class="block mt-5 mb-2 font-bold text-slate-800">기록을 저장할 폴더만 정하면 시작됩니다</span>
     <span class="block text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5">${[
-      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더 <b>smartfarm</b>을 만들어 고릅니다', '물어보면 <b>허용</b>을 누릅니다'
+      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더 <b>growlog</b>를 만들어 고릅니다', '물어보면 <b>허용</b>을 누릅니다'
     ].map((t, i) => `<span class="flex gap-2.5"><b class="text-emerald-700">${i + 1}</b><span>${t}</span></span>`).join('')}</span>
     <span class="block mt-2 text-xs text-slate-500">전에 쓰던 폴더가 있으면 그 폴더를 고르세요</span>`;
   function showGate(msg, opts) {
@@ -548,14 +548,12 @@
       await useFolder(rememberedHandle);
     } catch (e) { toast(e.message, 'error'); }
   };
-  // 어떤 폴더를 골라도 공식 구조 smartfarm/growlog가 되게 함. 전에 쓰던 growlog(예전 이름 GrowLog)가 있으면 그것을 이어 써서 기록이 갈라지지 않게 함
+  // 고른 폴더 안의 "growlog"에만 씀. 전에 쓰던 폴더(예전 이름 GrowLog 포함)가 있으면 이어 써서 기록이 갈라지지 않게 함
   async function dataDir(picked) {
-    const is = (h, name) => h.name.toLowerCase() === name;
-    const inside = async (d, name) => { const a = []; for await (const h of d.values()) if (h.kind === 'directory' && is(h, name)) a.push(h); return a.sort((x, y) => (y.name === name) - (x.name === name)); };
-    const farms = is(picked, FARM_DIR) ? [picked] : await inside(picked, FARM_DIR), found = is(picked, DATA_DIR) ? [picked] : [];
-    for (const d of new Set([...farms, picked])) found.push(...await inside(d, DATA_DIR));
+    const is = h => h.name.toLowerCase() === DATA_DIR, found = is(picked) ? [picked] : [];
+    for await (const h of picked.values()) if (h.kind === 'directory' && is(h)) found.push(h);
     if (found.length > 1) for (const h of found) for (const d of [DIRS[0], OLD_DIRS[0]]) if ((await FolderStore(h).list(d)).some(n => /\.json$/i.test(n))) return h; // 여럿이면 글이 있는 쪽
-    return found[0] || (farms[0] || await picked.getDirectoryHandle(FARM_DIR, { create: true })).getDirectoryHandle(DATA_DIR, { create: true });
+    return found[0] || picked.getDirectoryHandle(DATA_DIR, { create: true });
   }
   window.pickFolder = async function () {
     if (!('showDirectoryPicker' in window)) { toast('이 브라우저는 폴더 저장을 지원하지 않아 브라우저 안에 저장합니다.', 'info'); return; }
@@ -1425,7 +1423,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
 
   // ------------------------------------------------------------------
   // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
-  //   내 드라이브/smartfarm/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   내 드라이브/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
@@ -1507,7 +1505,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       const j = await (await gfetch('/drive/v3/files?' + q)).json();
       for (const f of j.files || []) {
         const p = f.appProperties || {}, box = R[p.k]; if (!box) continue;
-        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [], name: f.name || '', at: p.at || '' };
+        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [], name: f.name || '' };
         const key = p.k === 'photo' ? `${p.n}/${p.h}` : p.n, y = box[key];
         if (!y || (p.k === 'photo' ? y.del && !x.del : !y.del && (x.del || x.u > y.u || (x.u === y.u && x.id < y.id)))) box[key] = x;
       }
@@ -1553,28 +1551,11 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
     finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
   };
 
-  // 공식 자리: 내 드라이브/smartfarm/growlog. 예전에 맨 위에 만든 "Grow Log"는 새로 만들지 않고 한 번만 옮기며 이름을 바꿈
-  // (글과 사진은 이름이나 자리가 아니라 파일 id와 표시로 찾으므로 끊기지 않음. at: 자리를 맞췄다는 표시)
-  async function driveHome(R) { // smartfarm 폴더: 우리가 만든 것 → 예전 스마트팜 앱이 만든 것 → 새로 만듦
-    if (R.dir.home) return R.dir.home;
-    const q = new URLSearchParams({ q: "trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='app' and value='smartfarm' }", fields: 'files(id,appProperties,parents)' });
-    const old = ((await (await gfetch('/drive/v3/files?' + q)).json()).files || []).find(f => (f.appProperties || {}).k === 'dir' && f.appProperties.n === 'root');
-    return R.dir.home = old || await (await sendJson('/drive/v3/files?fields=id,parents', 'POST', { name: FARM_DIR, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'home' } })).json();
-  }
-  async function placeRoot(R) {
-    const x = R.dir.root; if (x && x.at) return;
-    try {
-      if (!x) {
-        const home = (await driveHome(R)).id;
-        R.dir.root = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name: DATA_DIR, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'root', at: 'home' }, parents: [home] })).json(); return;
-      }
-      let top = ''; // 내 드라이브의 맨 위. 이 권한으로 못 읽으면 맨 위에 만든 smartfarm과 같은 자리인지로 앎
-      try { top = (await (await gfetch('/drive/v3/files/root?fields=id')).json()).id; } catch (e) { if (!token) throw e; top = ((await driveHome(R)).parents || [])[0]; }
-      const props = { appProperties: { at: 'home' } };
-      if (/^grow ?log$/i.test(x.name)) props.name = DATA_DIR;
-      const move = !x.parents.length || x.parents.includes(top); // 사용자가 다른 폴더로 옮겨 두었으면 그 자리에 둠
-      await sendJson(`/drive/v3/files/${x.id}?fields=id${move ? `&addParents=${(await driveHome(R)).id}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}` : ''}`, 'PATCH', props);
-    } catch (e) { if (!token) throw e; console.warn('드라이브 폴더 자리', e); } // 못 옮겨도 Sync는 그대로 됨. 다음에 다시 해 봄
+  // 예전에 만든 "Grow Log" 폴더는 그대로 쓰고 이름만 바꿈 (글과 사진은 이름이 아니라 파일 id와 표시로 찾으므로 끊기지 않음)
+  async function renameRoot(x) {
+    if (!x || x.name === DATA_DIR || !/^grow ?log$/i.test(x.name)) return; // 사용자가 지은 이름은 그대로 둠
+    try { await sendJson(`/drive/v3/files/${x.id}?fields=id`, 'PATCH', { name: DATA_DIR }); }
+    catch (e) { if (!token) throw e; console.warn('드라이브 폴더 이름', e); } // 못 바꿔도 Sync는 그대로 됨. 다음에 다시 해 봄
   }
 
   async function syncOnce(step, drive) {
@@ -1588,7 +1569,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
       return R.dir[n].id;
     };
-    await placeRoot(R);
+    await renameRoot(R.dir.root);
     const root = await dir('root', DATA_DIR), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
     const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 deleted 폴더로 옮김
       await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
