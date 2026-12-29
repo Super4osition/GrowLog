@@ -26,7 +26,7 @@
   <!--
     GrowLog (재배 포트폴리오 단독판) — 혼자 쓰는 재배 기록·사진 일지. 품종 목표는 스마트팜 자료를 읽어 비교만 함
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
-    - 저장: 고른 폴더 안의 "GrowLog" 폴더
+    - 저장: 고른 폴더(권하는 이름 smartfarm) 안의 "growlog" 폴더. 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
         records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
         photos/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
@@ -356,7 +356,7 @@
         <div class="pf-screen-only flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200 card-shadow">
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>GrowLog 게시판</h3>
-            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/<span class="dir-post"></span>/</code>에 글, <code>GrowLog/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code><span class="dir-root">growlog</span>/<span class="dir-post"></span>/</code>에 글, <code><span class="dir-root">growlog</span>/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
             <p id="harvest-sum" class="hidden mt-1.5 text-sm font-bold text-emerald-700"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
@@ -431,7 +431,7 @@
   const pad = (n, k = 2) => String(n).padStart(k, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
-  const DATA_DIR = 'GrowLog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
+  const DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
   let [POST_DIR, PHOTO_DIR] = DIRS;
   const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
@@ -499,7 +499,7 @@
   const FIRST_MSG = `키운 만큼 남는 재배 일지
     <span class="block mt-5 mb-2 font-bold text-slate-800">기록을 저장할 폴더만 정하면 시작됩니다</span>
     <span class="block text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5">${[
-      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더를 만들어 고릅니다 <span class="text-slate-500 whitespace-nowrap">(예: GrowLog)</span>', '물어보면 <b>허용</b>을 누릅니다'
+      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더를 만들어 고릅니다 <span class="text-slate-500 whitespace-nowrap">(예: smartfarm)</span>', '물어보면 <b>허용</b>을 누릅니다'
     ].map((t, i) => `<span class="flex gap-2.5"><b class="text-emerald-700">${i + 1}</b><span>${t}</span></span>`).join('')}</span>
     <span class="block mt-2 text-xs text-slate-500">전에 쓰던 폴더가 있으면 그 폴더를 고르세요</span>`;
   function showGate(msg, opts) {
@@ -548,13 +548,20 @@
       await useFolder(rememberedHandle);
     } catch (e) { toast(e.message, 'error'); }
   };
+  // 고른 폴더 안의 "growlog" 폴더에만 쓴다. 고른 폴더가 바로 그 폴더거나 예전 이름(GrowLog)이 있으면 그대로 써서 기록이 둘로 갈라지지 않게 함
+  async function dataDir(picked) {
+    const same = n => n.toLowerCase() === DATA_DIR;
+    if (same(picked.name)) return picked;
+    const found = []; for await (const [n, h] of picked.entries()) if (h.kind === 'directory' && same(n)) found.push(h);
+    if (found.length > 1) for (const h of found) for (const d of [DIRS[0], OLD_DIRS[0]]) if ((await FolderStore(h).list(d)).some(n => /\.json$/i.test(n))) return h; // 대소문자를 가리는 컴퓨터: 글이 있는 쪽
+    return found.find(h => h.name === DATA_DIR) || found[0] || picked.getDirectoryHandle(DATA_DIR, { create: true });
+  }
   window.pickFolder = async function () {
     if (!('showDirectoryPicker' in window)) { toast('이 브라우저는 폴더 저장을 지원하지 않아 브라우저 안에 저장합니다.', 'info'); return; }
     try {
       const picked = await window.showDirectoryPicker({ id: 'growlog', mode: 'readwrite' });
       if ((await picked.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('폴더 사용을 허용하지 않았습니다.');
-      // 고른 폴더 안의 "GrowLog" 폴더에만 쓴다 (고른 폴더가 바로 그 폴더면 그대로)
-      const h = picked.name === DATA_DIR ? picked : await picked.getDirectoryHandle(DATA_DIR, { create: true });
+      const h = await dataDir(picked);
       const back = lost, was = cur && cur.id;
       if (back) { putDraft(); closeForm(); } else if (store && !await leaveForm()) closeForm(); // 쓰던 글은 앞 폴더에 저장. 못 하면 임시 보관만
       try { await idbDo('handles', 'readwrite', s => s.put(h, 'data')); } catch (e) { /* 기억 실패해도 이번엔 사용 */ }
@@ -574,7 +581,7 @@
     lost = false; dataHandle = h; store = FolderStore(h); mode = 'folder';
     written.clear(); backedUp.clear();
     $('folder-status').textContent = `연결됨 (${h.name})`;
-    $('dir-name').textContent = h.name;
+    $('dir-name').textContent = h.name; document.querySelectorAll('.dir-root').forEach(x => { x.textContent = h.name; });
     $('sync-bar').classList.remove('hidden'); $('browser-bar').classList.add('hidden');
     showGate(null);
     await loadAll();
@@ -1417,7 +1424,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
 
   // ------------------------------------------------------------------
   // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
-  //   내 드라이브/Grow Log/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   내 드라이브/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
@@ -1556,7 +1563,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
       return R.dir[n].id;
     };
-    const root = await dir('root', 'Grow Log'), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
+    const root = await dir('root', DATA_DIR), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
     const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 deleted 폴더로 옮김
       await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
     };
