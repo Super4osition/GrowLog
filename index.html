@@ -1424,7 +1424,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
 
   // ------------------------------------------------------------------
   // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
-  //   내 드라이브/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   내 드라이브/smartfarm/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
@@ -1501,12 +1501,12 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
   async function listDrive() {
     const R = { dir: {}, post: {}, photo: {}, names: {}, links: {} }; let page = '';
     do {
-      const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,appProperties,parents)' });
+      const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,name,appProperties,parents)' });
       if (page) q.set('pageToken', page);
       const j = await (await gfetch('/drive/v3/files?' + q)).json();
       for (const f of j.files || []) {
         const p = f.appProperties || {}, box = R[p.k]; if (!box) continue;
-        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [] };
+        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [], name: f.name || '', at: p.at || '' };
         const key = p.k === 'photo' ? `${p.n}/${p.h}` : p.n, y = box[key];
         if (!y || (p.k === 'photo' ? y.del && !x.del : !y.del && (x.del || x.u > y.u || (x.u === y.u && x.id < y.id)))) box[key] = x;
       }
@@ -1552,6 +1552,30 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
     finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
   };
 
+  // 공식 자리: 내 드라이브/smartfarm/growlog. 예전에 맨 위에 만든 "Grow Log"는 새로 만들지 않고 한 번만 옮기며 이름을 바꿈
+  // (글과 사진은 이름이나 자리가 아니라 파일 id와 표시로 찾으므로 끊기지 않음. at: 자리를 맞췄다는 표시)
+  async function driveHome(R) { // smartfarm 폴더: 우리가 만든 것 → 예전 스마트팜 앱이 만든 것 → 새로 만듦
+    if (R.dir.home) return R.dir.home;
+    const q = new URLSearchParams({ q: "trashed=false and mimeType='application/vnd.google-apps.folder' and appProperties has { key='app' and value='smartfarm' }", fields: 'files(id,appProperties,parents)' });
+    const old = ((await (await gfetch('/drive/v3/files?' + q)).json()).files || []).find(f => (f.appProperties || {}).k === 'dir' && f.appProperties.n === 'root');
+    return R.dir.home = old || await (await sendJson('/drive/v3/files?fields=id,parents', 'POST', { name: 'smartfarm', mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'home' } })).json();
+  }
+  async function placeRoot(R) {
+    const x = R.dir.root; if (x && x.at) return;
+    try {
+      if (!x) {
+        const home = (await driveHome(R)).id;
+        R.dir.root = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name: DATA_DIR, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n: 'root', at: 'home' }, parents: [home] })).json(); return;
+      }
+      let top = ''; // 내 드라이브의 맨 위. 이 권한으로 못 읽으면 맨 위에 만든 smartfarm과 같은 자리인지로 앎
+      try { top = (await (await gfetch('/drive/v3/files/root?fields=id')).json()).id; } catch (e) { if (!token) throw e; top = ((await driveHome(R)).parents || [])[0]; }
+      const props = { appProperties: { at: 'home' } };
+      if (/^grow ?log$/i.test(x.name)) props.name = DATA_DIR;
+      const move = !x.parents.length || x.parents.includes(top); // 사용자가 다른 폴더로 옮겨 두었으면 그 자리에 둠
+      await sendJson(`/drive/v3/files/${x.id}?fields=id${move ? `&addParents=${(await driveHome(R)).id}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}` : ''}`, 'PATCH', props);
+    } catch (e) { if (!token) throw e; console.warn('드라이브 폴더 자리', e); } // 못 옮겨도 Sync는 그대로 됨. 다음에 다시 해 봄
+  }
+
   async function syncOnce(step, drive) {
     const bad = await loadAll();
     if (bad.length) throw new Error(`읽지 못한 기록 파일이 있어 Sync를 멈췄습니다: ${bad.join(', ')}`);
@@ -1563,6 +1587,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
       return R.dir[n].id;
     };
+    await placeRoot(R);
     const root = await dir('root', DATA_DIR), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
     const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 deleted 폴더로 옮김
       await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
