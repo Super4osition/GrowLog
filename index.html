@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light only">
-  <title>Grow Log</title>
+  <title>GrowLog</title>
   <meta name="description" content="키운 만큼 남는 재배 일지">
   <!-- 링크를 공유할 때 보이는 카드 (카카오톡 등) -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Grow Log">
-  <meta property="og:title" content="Grow Log">
+  <meta property="og:site_name" content="GrowLog">
+  <meta property="og:title" content="GrowLog">
   <meta property="og:description" content="키운 만큼 남는 재배 일지">
   <meta property="og:url" content="https://super4osition.github.io/GrowLog/">
   <meta property="og:image" content="https://super4osition.github.io/GrowLog/share.png">
@@ -21,10 +21,10 @@
   <script>
     // 아이폰·아이패드: 홈 화면 아이콘으로 열면 사파리와 따로 도는 앱처럼 열리게 함 (사파리의 7일 자료 삭제를 피함)
     const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    if (IS_IOS) document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Grow Log"><link rel="apple-touch-icon" href="favicon.png">');
+    if (IS_IOS) document.head.insertAdjacentHTML('beforeend', '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GrowLog"><link rel="apple-touch-icon" href="favicon.png">');
   </script>
   <!--
-    Grow Log (재배 포트폴리오 단독판) — 작물·품종 라이브러리 없이 혼자 쓰는 재배 기록·사진 일지
+    GrowLog (재배 포트폴리오 단독판) — 혼자 쓰는 재배 기록·사진 일지. 품종 목표는 스마트팜 자료를 읽어 비교만 함
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
     - 저장: 고른 폴더 안의 "GrowLog" 폴더
         records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
@@ -58,7 +58,7 @@
     /* 인쇄·PDF: 화면 크기와 상관없이(휴대폰에서도) 같은 모양이 되게 pt·mm로만 꾸밈 */
     @page {
       size: A4; margin: 13mm 12mm 15mm;
-      @bottom-left { content: 'Grow Log'; font: 700 8pt sans-serif; color: #314A42; }
+      @bottom-left { content: 'GrowLog'; font: 700 8pt sans-serif; color: #314A42; }
       @bottom-right { content: counter(page) ' / ' counter(pages); font: 8pt sans-serif; color: #64748b; }
     }
     @media print {
@@ -70,6 +70,17 @@
       main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
       #print-doc-header { display: flex !important; }
     }
+    /* 그래프의 범례: 실측, 품종별 가이드 선과 목표. PC는 오른쪽 위 */
+    .tg { display: grid; grid-template-columns: auto auto auto auto; column-gap: 10px; row-gap: 3px; align-items: center; font-size: 12px; line-height: 1.5; width: fit-content; white-space: nowrap; }
+    .tg svg { display: block; } .tg .r { text-align: right; } .tg .w { grid-column: span 2; }
+    @media (min-width: 640px) { #pf-targets { width: fit-content; margin-left: auto; } }
+    /* 그래프 아래 품종별 목표 막대: 휴대폰은 이름·범위 아래에 막대, PC는 한 줄 */
+    .tb { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 4px; align-items: center; padding: 7px 0; font-size: 12px; line-height: 1.4; }
+    .tb + .tb { border-top: 1px solid #f1f5f9; }
+    .tb-bar { order: 1; grid-column: 1 / -1; position: relative; height: 10px; border-radius: 5px; background: #f1f5f9; }
+    .tb-bar i { position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 5px; }
+    .tb-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #0f172a; }
+    @media (min-width: 640px) { .tb { grid-template-columns: 12rem 1fr 12rem; } .tb-bar { order: 0; grid-column: 2; } .tb > :last-child { grid-column: 3; text-align: right; } }
     #print-doc-header { align-items: center; gap: 4mm; padding: 4.5mm 5mm; margin-bottom: 7mm; background: #314A42; color: #fff; border-radius: 3mm; }
     #print-doc-header img { width: 13mm; height: 13mm; border: .3mm solid #EECDC8; border-radius: 3mm; }
     #print-doc-header small { display: block; font-size: 8pt; line-height: 1.3; letter-spacing: .08em; color: #EECDC8; }
@@ -166,10 +177,16 @@
 
   <!-- 새 작물 -->
   <div id="crop-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-full overflow-y-auto p-6 shadow-xl border border-slate-200">
       <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2"><span aria-hidden="true">🌱</span><span id="crop-modal-title">새 작물 기록장</span></h3>
       <p id="crop-modal-note" class="text-xs text-slate-500 mt-1"></p>
-      <input type="text" id="crop-name-input" placeholder="예: 상추 청치마, 방울토마토, 느타리버섯" class="mt-4 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" onkeydown="if(event.key==='Enter')submitCrop()">
+      <input type="text" id="crop-name-input" placeholder="예: 케일, A엽채류" aria-label="작물 이름" class="mt-4 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" oninput="nameTyped()" onkeydown="if(event.key==='Enter'&&!event.isComposing)submitCrop()">
+      <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <label for="link-search" class="block text-xs font-bold text-slate-700">비교할 스마트팜 품종 <span class="font-normal text-slate-500">(여러 개 가능, 안 골라도 됩니다)</span></label>
+        <div id="link-picked" class="flex flex-wrap gap-1.5 mt-2 empty:hidden"></div>
+        <input type="search" id="link-search" placeholder="품종 찾기 (예: 청경채)" autocomplete="off" class="mt-2 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" oninput="drawLinks()" onkeydown="if(event.key==='Enter'&&!event.isComposing){const b=$('link-hints').querySelector('button');if(this.value.trim()&&b)b.click()}">
+        <div id="link-hints" class="flex flex-wrap gap-1.5 mt-2 empty:hidden"></div>
+      </div>
       <div class="flex justify-end gap-2 mt-5">
         <button onclick="closeCropModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">취소</button>
         <button id="crop-modal-ok" onclick="submitCrop()" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">만들기</button>
@@ -180,41 +197,41 @@
   <!-- 인쇄 전용 머리글 -->
   <div id="print-doc-header" class="hidden">
     <img src="favicon.svg" alt="">
-    <div><small>Grow Log · 재배 기록</small><h1 id="print-crop-title"></h1></div>
+    <div><small>GrowLog · 재배 기록</small><h1 id="print-crop-title"></h1></div>
     <div class="side"><b id="print-range"></b><br><span id="print-date"></span></div>
   </div>
 
   <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
-        <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-3 py-3">
+        <div class="flex items-center gap-3 mr-auto">
           <img src="favicon.svg" alt="" class="w-10 h-10 rounded-xl shadow-sm">
           <div>
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">Grow Log</h1>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">GrowLog</h1>
             <p class="text-xs text-slate-500 hidden sm:block">어떤 작물이든 · 재배 기록과 사진 일지</p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="folder-btn" onclick="pickFolder()" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5" title="글과 사진을 저장할 내 PC 폴더를 고릅니다">
+        <a href="https://super4osition.github.io/smartfarm/" target="smartfarm" class="lg:order-1 h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#1C312A] border border-slate-300 hover:opacity-90" title="스마트팜을 엽니다 (작물·품종별 재배 기준 자료집)" aria-label="스마트팜 열기"><svg aria-hidden="true" class="h-8 w-auto" viewBox="0 0 40 50"><path d="M5 1.1H36.4A2.5 2.5 0 0 1 38.9 3.6V46.4A2.5 2.5 0 0 1 36.4 48.9H5A3.9 3.9 0 0 1 1.1 45V5A3.9 3.9 0 0 1 5 1.1Z" fill="#F3EBDA" stroke="#1C312A" stroke-width="2.2"/><path d="M6.6 42.6H38.5V44.6H6.6A1 1 0 0 1 6.6 42.6Z" fill="#1C312A"/><g transform="translate(-6.24 -6.9) scale(.82)"><path d="M29.4 31H34.6V44.5L32 55L29.4 44.5Z" fill="#1C312A"/><path d="M29.4 44.5L30.7 46.2L32 44.5L33.3 46.2L34.6 44.5" stroke="#F3EBDA" stroke-linejoin="round" fill="none"/><path d="M30.9 50.8H33.1" stroke="#F3EBDA" stroke-linecap="round"/><path d="M32 33C23 33 15 26 14 15C25 15 32 22 32 33Z" fill="#1C312A"/><path d="M32 38C32 27 39 19 50 18C50 29 43 37 32 38Z" fill="#1C312A"/></g></svg></a>
+        <button onclick="printLog()" class="lg:order-1 h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#2B473D] text-white border border-[#4C7264] hover:bg-[#4C7264]" title="인쇄 / PDF 출력" aria-label="인쇄 / PDF 출력">
+          <span class="leading-none" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#F3EBDA" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M7 8V3.5h10V8"/><path d="M7 17H4.5A1.5 1.5 0 0 1 3 15.500V9.500A1.500 1.500 0 0 1 4.500 8h15A1.500 1.500 0 0 1 21 9.500v6A1.500 1.500 0 0 1 19.500 17H17"/><path d="M7 13.500h10v7H7z"/><path d="M9.500 16h5M9.500 18.200h3"/><path d="M17.800 10.800h.01" stroke-width="2.2"/></svg></span>
+        </button>
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <button id="folder-btn" onclick="pickFolder()" class="h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5" title="글과 사진을 저장할 내 PC 폴더를 고릅니다">
             <span aria-hidden="true">📂</span><span id="folder-status">폴더 연결</span>
           </button>
-          <button id="sync-btn" onclick="syncDrive()" class="relative px-3 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold border border-sky-200 transition flex items-center gap-1.5" title="구글 드라이브와 기록·사진을 맞춥니다. 다른 PC·휴대폰의 기록과 합쳐집니다">
+          <button id="sync-btn" onclick="syncDrive()" class="relative h-10 px-3 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-bold border border-sky-200 transition flex items-center gap-1.5" title="구글 드라이브와 기록·사진을 맞춥니다. 다른 PC·휴대폰의 기록과 합쳐집니다">
             <span aria-hidden="true">☁️</span><span>Sync</span><span id="sync-ok" class="hidden" aria-hidden="true">✓</span><span id="sync-n" class="hidden absolute -top-2 -right-2 min-w-[20px] px-1.5 rounded-full bg-rose-600 text-white text-[11px] leading-5 text-center"></span>
           </button>
-          <div class="relative flex-1 sm:flex-initial min-w-[200px]">
-            <div class="flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
+          <div class="flex-1 sm:flex-initial min-w-[230px] flex items-center gap-2">
+            <button id="crop-rename-btn" onclick="openCropModal(true)" class="hidden shrink-0 w-10 h-10 rounded-xl bg-slate-50 border border-slate-300 hover:bg-slate-200 text-sm leading-none" title="작물 이름·품종 고치기" aria-label="작물 이름·품종 고치기">✏️</button>
+            <div class="flex-1 min-w-0 h-10 flex items-center bg-slate-50 border border-slate-300 rounded-xl px-3 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-100">
               <span class="text-slate-400 text-xs mr-2 leading-none" aria-hidden="true">🌱</span>
               <select id="crop-selector" onchange="selectCrop(this.value)" class="bg-transparent text-sm font-semibold text-slate-800 w-full focus:outline-none cursor-pointer"></select>
-              <button id="crop-rename-btn" onclick="openCropModal(true)" class="hidden ml-2 px-1.5 py-0.5 rounded-lg hover:bg-slate-200 text-sm leading-none" title="작물 이름 고치기" aria-label="작물 이름 고치기">✏️</button>
             </div>
           </div>
-          <button onclick="openCropModal()" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1.5">
+          <button onclick="openCropModal()" class="h-10 px-3 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold border border-emerald-200 transition flex items-center gap-1.5">
             <span aria-hidden="true">＋</span><span>새 작물</span>
-          </button>
-          <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
-          <button onclick="printLog()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
-            <span aria-hidden="true">🖨</span><span>인쇄 / PDF 출력</span>
           </button>
         </div>
       </div>
@@ -251,7 +268,9 @@
             </select>
           </div>
         </div>
+        <div id="pf-targets" class="mb-2"></div>
         <div id="pf-chart"></div>
+        <div id="pf-bars" class="empty:hidden mt-3 pt-3 border-t border-slate-200"></div>
       </div>
 
       <!-- 글쓰기 -->
@@ -336,7 +355,7 @@
       <div class="space-y-4">
         <div class="pf-screen-only flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200 card-shadow">
           <div>
-            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>Grow Log 게시판</h3>
+            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>GrowLog 게시판</h3>
             <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/<span class="dir-post"></span>/</code>에 글, <code>GrowLog/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
             <p id="harvest-sum" class="hidden mt-1.5 text-sm font-bold text-emerald-700"></p>
           </div>
@@ -356,24 +375,37 @@
       <!-- 안내·누적 글 수 -->
       <div class="pf-screen-only bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">서식 03 · 반복 활용형 Grow Log</span>
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1"><span id="crop-title"></span>Grow Log 게시판 (작성 · 저장 · 열람)</h2>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800">서식 03 · 반복 활용형 GrowLog</span>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-1"><span id="crop-title"></span>GrowLog 게시판 (작성 · 저장 · 열람)</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">글쓰기로 사진·측정값·관찰 메모를 저장하면 게시글로 쌓이고, 제목을 눌러 열람·수정·삭제할 수 있습니다. 글과 사진은 연결한 폴더에 저장됩니다.</p>
         </div>
         <div class="text-right shrink-0">
-          <span class="text-xs text-slate-500">누적 Grow Log 일지</span>
+          <span class="text-xs text-slate-500">누적 GrowLog 일지</span>
           <p id="count-badge" class="text-2xl font-bold text-emerald-700">0건</p>
         </div>
       </div>
     </section>
     <p class="no-print pt-4 text-center text-xs text-slate-400"><a href="privacy.html" class="hover:text-slate-600 underline">개인정보 안내</a></p>
+    <div class="no-print pt-2 flex justify-center text-center text-xs text-slate-500">
+      <!-- 버전: 웹에 올릴 때만 번호를 올리고, 새 버전을 목록 맨 위에 적음 (품종 추가는 번호를 올리지 않음) -->
+      <details id="app-version">
+        <summary class="cursor-pointer select-none underline">버전 1.0 · 바뀐 점</summary>
+        <p class="mt-2 font-semibold text-slate-600">1.0 (2026-12-29)</p>
+        <ul class="list-disc pl-4 mt-1 space-y-0.5 text-left">
+          <li>버전 번호를 붙이기 시작했습니다.</li>
+          <li>작물에 스마트팜 품종을 연결하면 측정값을 품종 목표와 비교합니다.</li>
+          <li>그래프에 품종별 가이드 선과 목표 표가 나옵니다.</li>
+          <li>기록을 열고 저장할 때 덜 기다립니다.</li>
+        </ul>
+      </details>
+    </div>
   </main>
 
   <!-- 폴더 연결 안내 -->
   <div id="folder-gate" class="hidden fixed inset-0 z-40 bg-slate-100/95 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-7 shadow-xl border border-slate-200 text-center">
       <img src="favicon.svg" alt="" class="w-12 h-12 mx-auto rounded-xl mb-3">
-      <h2 class="text-lg font-bold text-slate-900">Grow Log</h2>
+      <h2 class="text-lg font-bold text-slate-900">GrowLog</h2>
       <p id="gate-msg" class="text-sm text-slate-600 mt-2 leading-relaxed">확인 중…</p>
       <div class="flex flex-wrap justify-center gap-2 mt-5">
         <button id="gate-reconnect" onclick="reconnect()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">다시 연결</button>
@@ -486,7 +518,7 @@
     let st = 'prompt'; try { st = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { /* prompt */ }
     if (st === 'granted') { await useFolder(h); return; }
     rememberedHandle = h;
-    showGate(`기억된 폴더: <b>${esc(h.name)}</b><br>보안상 “다시 연결”을 한 번 눌러 주세요.`, { reconnect: true });
+    showGate(`기억된 폴더: <b>${esc(h.name)}</b><br>“다시 연결”을 눌러 주세요.<br><b>방문할 때마다 허용</b>을 고르면 다음부터 바로 열립니다.`, { reconnect: true });
   }
   // 오래 다른 앱에 갔다 오면 크롬이 폴더 허용을 거둬 감 → 단추를 누른 김에 다시 물어봄
   async function access() {
@@ -537,23 +569,25 @@
   // ------------------------------------------------------------------
   // 새 폴더는 영어 이름으로. 예전 한글 폴더에 글이 있으면 옮기지 않고 그 폴더를 계속 씀
   async function pickDirs() {
-    const has = async d => (await store.list(d)).some(n => /\.json$/i.test(n));
-    [POST_DIR, PHOTO_DIR] = !await has(DIRS[0]) && await has(OLD_DIRS[0]) ? OLD_DIRS : DIRS;
+    const posts = async d => (await store.list(d)).filter(n => /\.json$/i.test(n));
+    let names = await posts(DIRS[0]), dirs = DIRS;
+    if (!names.length) { const old = await posts(OLD_DIRS[0]); if (old.length) { names = old; dirs = OLD_DIRS; } }
+    [POST_DIR, PHOTO_DIR] = dirs;
     document.querySelectorAll('.dir-post').forEach(x => { x.textContent = POST_DIR; }); document.querySelectorAll('.dir-photo').forEach(x => { x.textContent = PHOTO_DIR; });
+    return names; // 글 파일 이름들
   }
+  const linkOf = j => ({ link: Array.isArray(j.link) ? j.link.map(String) : undefined, lu: j.lu || 0 });
   window.loadAll = async function () {
-    await pickDirs();
-    const list = [], bad = [];
-    for (const n of await store.list(POST_DIR)) {
-      if (!/\.json$/i.test(n)) continue;
+    const names = await pickDirs(), list = [], bad = [];
+    await Promise.all(names.map(async n => { // 기록장을 한꺼번에 읽음
       const path = `${POST_DIR}/${n}`;
       try {
         const j = await readJSON(path);
         if (!j || !Array.isArray(j.posts)) throw new Error('형식');
-        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts, dels: j.dels || {}, nu: j.nu || 0 };
+        const c = { id: n.replace(/\.json$/i, ''), name: j.name || n.replace(/\.json$/i, ''), posts: j.posts, dels: j.dels || {}, nu: j.nu || 0, ...linkOf(j) };
         written.set(path, postJson(c)); list.push(c);
       } catch (e) { bad.push(n); }
-    }
+    }));
     list.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     crops = list;
     if (bad.length) toast(`읽지 못한 파일 ${bad.length}개는 건너뛰었습니다: ${bad.join(', ')}`, 'error');
@@ -564,14 +598,15 @@
   };
   // dels: 지운 글 번호와 지운 때 — 다음 Sync에서 다른 기기에도 "지웠음"을 알리기 위해 적어 둠
   // nu: 작물 이름을 고친 때 (고친 적이 있을 때만). 이름을 고쳐도 파일·사진 폴더 이름(cropId)은 처음 그대로 둠
-  const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, c.nu ? { nu: c.nu } : {}, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
+  // link: 연결한 스마트팜 품종 id들, lu: 연결을 고친 때 (연결을 정한 적이 있을 때만)
+  const postJson = c => JSON.stringify(Object.assign({ cropId: c.id, name: c.name, posts: c.posts }, c.nu ? { nu: c.nu } : {}, c.link ? { link: c.link, lu: c.lu } : {}, Object.keys(c.dels).length ? { dels: c.dels } : {}), null, 2);
   // 저장·삭제 직전에 폴더의 최신 기록을 다시 읽음 — 다른 탭에서 쓴 글을 덮어쓰지 않기 위해
   async function refresh(c) {
     await access(); await writeChain;
     const path = `${POST_DIR}/${c.id}.json`; let j = null;
     try { j = await readJSON(path); if (j && !Array.isArray(j.posts)) throw new Error('형식'); }
     catch (e) { console.error(e); throw new Error('기록 파일을 읽지 못해 멈췄습니다. 쓰던 내용은 그대로 있으니 잠시 뒤 다시 눌러 주세요.'); }
-    if (j) { c.name = j.name || c.name; c.nu = j.nu || 0; c.posts = j.posts; c.dels = j.dels || {}; written.set(path, postJson(c)); }
+    if (j) { c.name = j.name || c.name; c.nu = j.nu || 0; Object.assign(c, linkOf(j)); c.posts = j.posts; c.dels = j.dels || {}; written.set(path, postJson(c)); }
   }
   function save(c = cur) { // 저장했으면 true
     if (!c) return writeChain;
@@ -586,6 +621,45 @@
       await store.write(path, text + '\n'); written.set(path, text);
     }).catch(e => { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); return false; }).then(ok => ok !== false);
     return writeChain;
+  }
+
+  // ------------------------------------------------------------------
+  // 스마트팜 품종 자료: 읽기만 함. 필요한 것만 추려 이 브라우저에 보관 → 인터넷이 없으면 보관해 둔 것을 씀
+  //   작물 하나(재배기 하나)에 품종 여러 개를 id로 연결 (link). 연결이 없거나 자료를 못 읽어도 일지는 그대로 됨
+  // ------------------------------------------------------------------
+  const SMARTFARM = 'https://super4osition.github.io/smartfarm/';
+  let lib = []; // [{ id, name, aliases, guide, base }] base: 배양액이 아니라 흙·배지에 맞춘 품종이면 '흙'·'배지'
+  const slim = v => { const p = v.plan || {}; return { id: v.id, name: v.name, aliases: v.aliases || [], guide: v.guide || {}, base: (p.nutrient || {}).none ? ((p.systems || []).some(x => /토양/.test(x)) ? '흙' : '배지') : '' }; };
+  async function loadLib() {
+    const use = l => { lib = l; renderChart(); if (!$('crop-modal').classList.contains('hidden')) nameTyped(); };
+    try { const l = await idbDo('handles', 'readonly', s => s.get('varieties')); if (l) use(l); } catch (e) { /* 보관한 것 없음 */ }
+    try {
+      const r = await fetch(SMARTFARM + 'library/all.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+      const l = (await r.json()).varieties.filter(v => v.id && v.name).map(slim); if (!l.length) return;
+      use(l); await idbDo('handles', 'readwrite', s => s.put(l, 'varieties'));
+    } catch (e) { console.warn('품종 자료', e); }
+  }
+  const varietyName = id => (lib.find(v => v.id === id) || { name: id.replace(/_/g, ' ') }).name;
+  const flat = t => String(t || '').normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  // 이름과 확실히 맞는 품종: 이름이 같은 것 → "케일"이면 케일 (일반) → 그 별명을 가진 것이 하나뿐일 때. "케일, 바질"처럼 나눠 쓰면 각각 찾음
+  function sureMatch(name) {
+    const one = t => {
+      const f = flat(t); if (!f) return null;
+      const v = lib.find(v => flat(v.name) === f) || lib.find(v => flat(v.name) === f + '일반'); if (v) return v.id;
+      if (lib.filter(v => flat(v.name.split('(')[0]) === f).length > 1) return null; // 보리처럼 여러 종류면 직접 고르게
+      const a = lib.filter(v => v.aliases.some(x => flat(x) === f)); return a.length === 1 ? a[0].id : null;
+    };
+    return [...new Set((one(name) ? [name] : name.split(/[,·+&/]/)).map(one).filter(Boolean))];
+  }
+  function hintsFor(q, byName) { // 치는 동안의 추천. byName: 작물 이름에 품종 이름이 들어 있어도 추천 (베란다케일 → 케일)
+    const words = q.split(/[\s,·+&/()]+/).map(flat).filter(Boolean); if (!words.length) return [];
+    const score = v => {
+      const names = [v.name, ...v.aliases].map(flat).filter(Boolean), all = names.join(' '), base = flat(v.name.split('(')[0]);
+      const hit = words.filter(w => all.includes(w)).length;
+      if (hit === words.length) return names.some(n => n.startsWith(words[0])) ? 3 : 2;
+      return byName && (hit && words.some(w => w.length > 1 && all.includes(w)) || base.length > 1 && flat(q).includes(base)) ? 1 : 0;
+    };
+    return lib.map(v => [score(v), v]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name, 'ko')).map(x => x[1]);
   }
 
   // ------------------------------------------------------------------
@@ -612,14 +686,40 @@
   let renaming = null; // 이름을 고치는 중인 작물 (없으면 새 작물)
   const sortCrops = () => crops.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const sameName = (name, but) => crops.find(c => c !== but && cropId(c.name) === cropId(name));
+  let picked = [], autoIds = [], refused = []; // 연결할 품종 id · 그중 이름을 보고 자동으로 넣은 것 · 자동으로 넣었는데 뺀 것
+  window.nameTyped = function () {
+    if (!(renaming && renaming.link)) { // 이미 연결을 정한 작물은 이름을 고쳐도 연결을 바꾸지 않음
+      const sure = sureMatch($('crop-name-input').value).filter(id => !refused.includes(id));
+      picked = picked.filter(id => !autoIds.includes(id) || sure.includes(id));
+      autoIds = sure.filter(id => autoIds.includes(id) || !picked.includes(id));
+      for (const id of autoIds) if (!picked.includes(id)) picked.push(id);
+    }
+    drawLinks();
+  };
+  window.toggleLink = function (id) {
+    if (picked.includes(id)) { picked = picked.filter(x => x !== id); if (autoIds.includes(id)) refused.push(id); }
+    else { picked.push(id); refused = refused.filter(x => x !== id); }
+    autoIds = autoIds.filter(x => x !== id); $('link-search').value = ''; drawLinks();
+  };
+  window.drawLinks = function () {
+    const q = $('link-search').value.trim(), hints = hintsFor(q || $('crop-name-input').value, !q).filter(v => !picked.includes(v.id)).slice(0, 6);
+    const chip = (id, on) => `<button type="button" data-id="${esc(id)}" onclick="toggleLink(this.dataset.id)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${on ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:bg-emerald-50'}"${on ? ` aria-label="${esc(varietyName(id))} 연결 빼기"` : ''}>${on ? '' : '＋ '}${esc(varietyName(id))}${on ? ' ✕' : ''}</button>`;
+    $('link-picked').innerHTML = picked.map(id => chip(id, true)).join('');
+    $('link-hints').innerHTML = !lib.length ? '<p class="text-xs text-slate-500">품종 자료를 아직 읽지 못했습니다. 이름만 적고 나중에 ✏️ 로 연결해도 됩니다.</p>'
+      : hints.length ? hints.map(v => chip(v.id)).join('') : q ? '<p class="text-xs text-slate-500">맞는 품종이 없습니다.</p>' : '';
+  };
+  const linkChanged = c => (picked.length || refused.length || c.link) && JSON.stringify(picked) !== JSON.stringify(c.link || null);
+  const setLink = c => { c.link = picked.slice(); c.lu = Math.max(Date.now(), (c.lu || 0) + 1); };
   window.openCropModal = async function (edit) {
     if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
     if (edit !== true && !await leaveForm()) return;
     renaming = edit === true ? cur : null;
-    $('crop-modal-title').textContent = renaming ? '작물 이름 고치기' : '새 작물 기록장';
-    $('crop-modal-note').textContent = renaming ? '화면과 인쇄에 보이는 이름만 바뀝니다. 글과 사진은 그대로 있고, 저장 폴더의 이름도 처음 그대로입니다.' : '작물 이름을 적어 주세요. 품종이 있으면 함께 적으면 됩니다.';
+    $('crop-modal-title').textContent = renaming ? '작물 고치기' : '새 작물 기록장';
+    $('crop-modal-note').textContent = renaming ? '글과 사진은 그대로 있고, 저장 폴더의 이름도 처음 그대로입니다.' : '이름은 자유롭게 적으세요. 스마트팜 품종과 같으면 자동으로 연결됩니다.';
     $('crop-modal-ok').textContent = renaming ? '고치기' : '만들기';
-    $('crop-name-input').value = renaming ? renaming.name : ''; const m = $('crop-modal'); m.classList.remove('hidden'); m.classList.add('flex'); $('crop-name-input').focus();
+    $('crop-name-input').value = renaming ? renaming.name : ''; $('link-search').value = '';
+    picked = ((renaming && renaming.link) || []).slice(); autoIds = []; refused = []; nameTyped(); if (!lib.length) loadLib();
+    const m = $('crop-modal'); m.classList.remove('hidden'); m.classList.add('flex'); $('crop-name-input').focus();
   };
   window.closeCropModal = function () { const m = $('crop-modal'); m.classList.add('hidden'); m.classList.remove('flex'); };
   window.submitCrop = () => renaming ? renameCrop() : addCrop();
@@ -629,11 +729,12 @@
     if (sameName(name, c)) { toast(`'${sameName(name, c).name}' 기록장이 이미 있습니다. 다른 이름을 적어 주세요.`, 'error'); return; }
     closeCropModal();
     try { await refresh(c); } catch (e) { toast(e.message, 'error'); return; }
-    if (c.name === name) return;
-    const was = [c.name, c.nu];
-    c.name = name; c.nu = Math.max(Date.now(), (c.nu || 0) + 1);
-    if (!await save(c)) { [c.name, c.nu] = was; return; }
-    sortCrops(); renderCrops(); render(); toast(`작물 이름을 '${name}'(으)로 고쳤습니다.`, 'success');
+    const named = c.name !== name, linked = linkChanged(c); if (!named && !linked) return;
+    const was = [c.name, c.nu, c.link, c.lu];
+    if (named) { c.name = name; c.nu = Math.max(Date.now(), (c.nu || 0) + 1); }
+    if (linked) setLink(c);
+    if (!await save(c)) { [c.name, c.nu, c.link, c.lu] = was; return; }
+    sortCrops(); renderCrops(); render(); toast(named ? `작물 이름을 '${name}'(으)로 고쳤습니다.` : c.link.length ? `품종 ${c.link.length}개를 연결했습니다.` : '품종 연결을 뺐습니다.', 'success');
   }
   window.addCrop = async function () {
     const name = $('crop-name-input').value.trim(), id = cropId(name);
@@ -644,9 +745,9 @@
       await loadAll(); if (!crops.some(c => c.id === id)) return;
     }
     const same = sameName(name);
-    if (same) { toast(`'${same.name}' 기록장이 이미 있어 그곳을 엽니다.`, 'info'); return selectCrop(same.id); }
+    if (same) { toast(`'${same.name}' 기록장이 이미 있어 그곳을 엽니다.${picked.length ? ' 품종은 ✏️ 에서 연결해 주세요.' : ''}`, 'info'); return selectCrop(same.id); }
     let nid = id, i = 2; while (crops.some(c => c.id === nid) || await store.read(`${POST_DIR}/${nid}.json`)) nid = `${id}-${i++}`; // 이름을 고친 작물이 쓰던 폴더와 겹치지 않게
-    const c = { id: nid, name, posts: [], dels: {} }; crops.push(c); sortCrops();
+    const c = { id: nid, name, posts: [], dels: {} }; if (linkChanged(c)) setLink(c); crops.push(c); sortCrops();
     cur = c; await save(); await selectCrop(nid);
     toast(`'${name}' 기록장을 만들었습니다. [글쓰기]로 첫 일지를 써 보세요.`, 'success');
   };
@@ -657,12 +758,17 @@
   let adding = Promise.resolve(), formNo = 0; // formNo: 양식을 열고 닫을 때마다 바뀜 → 사진을 줄이는 사이 다른 글로 넘어가면 멈춤
   window.handlePhotoFiles = files => { const no = formNo, list = [...files]; return adding = adding.then(() => addPhotos(list, no)).catch(e => console.error(e)); };
   async function addPhotos(files, no) {
-    for (const f of files.filter(Boolean)) {
+    files = files.filter(Boolean);
+    const isPic = f => /^image\//.test(f.type || '') || /\.(heic|heif)$/i.test(f.name || ''), jobs = [];
+    const shrink = i => jobs[i] || (jobs[i] = shrinkImage(files[i]).then(blob => ({ blob }), err => ({ err })));
+    for (const [i, f] of files.entries()) {
       if (no !== formNo) return;
       if (pfPhotos.length >= MAX_PHOTOS) { toast(`사진은 글 하나에 ${MAX_PHOTOS}장까지입니다.`, 'info'); break; }
-      if (!/^image\//.test(f.type || '') && !/\.(heic|heif)$/i.test(f.name || '')) { toast(`'${f.name}'은(는) 사진 파일이 아닙니다.`, 'error'); continue; }
-      try { const blob = await shrinkImage(f); if (no !== formNo) return; pfPhotos.push({ blob, url: URL.createObjectURL(blob) }); renderPhotoGrid(); putDraft(); } // 한 장마다 바로 보관
-      catch (e) {
+      if (!isPic(f)) { toast(`'${f.name}'은(는) 사진 파일이 아닙니다.`, 'error'); continue; }
+      const job = shrink(i); if (files[i + 1] && isPic(files[i + 1]) && pfPhotos.length + 1 < MAX_PHOTOS) shrink(i + 1); // 다음 사진도 함께 줄임 (한 번에 2장). 넣는 순서는 그대로
+      const { blob, err } = await job; if (no !== formNo) return;
+      if (!err) { pfPhotos.push({ blob, url: URL.createObjectURL(blob) }); renderPhotoGrid(); putDraft(); } // 한 장마다 바로 보관
+      else {
         toast(/heic|heif/i.test((f.name || '') + (f.type || ''))
           ? '아이폰 HEIC 사진은 브라우저가 열 수 없습니다. 아이폰 설정 → 카메라 → 포맷 → “높은 호환성”으로 찍거나 JPG로 바꿔 올려 주세요.'
           : `'${f.name}' 사진을 읽지 못했습니다.`, 'error');
@@ -707,9 +813,9 @@
     const work = async () => { while (i < list.length && go()) await readPhoto(c, list[i++]); };
     await Promise.all([1, 2, 3, 4, 5, 6].map(work));
   }
-  const loadRest = c => { if (c) loadPhotos(c, c.posts, () => cur === c); };
+  const loadRest = c => { if (c) thumbing.then(() => loadPhotos(c, c.posts, () => cur === c)); }; // 목록에 보이는 사진이 먼저
   // 작은 칸에는 미리보기 사진(긴 변 480px)을 씀. 처음 볼 때 만들어 이 브라우저 안(IndexedDB thumb/…)에만 둠. 지워져도 다시 만들면 됨
-  const THUMB = 480, thumbUrl = {}, thumbOk = new Set();
+  const THUMB = 480, thumbUrl = {}, thumbOk = new Set(); let thumbing = Promise.resolve();
   const setThumb = (k, b) => { const was = thumbUrl[k]; thumbUrl[k] = URL.createObjectURL(b); showPhoto(k); if (was) URL.revokeObjectURL(was); };
   async function loadThumbs(c, names) {
     const size = {};
@@ -750,9 +856,10 @@
   const hoursText = h => { if (!h) return ''; const t = Math.round(parseFloat(h) * 60); return `${Math.floor(t / 60)}시간${t % 60 ? ` ${t % 60}분` : ''}`; };
   window.updateDayHours = () => { $('log-day-hours').textContent = hoursText(dayHours($('log-day-start').value, $('log-day-end').value)); };
   // 그래프·표시용 측정 항목 (순서 = 화면 순서: 변동성이 크고 중요한 값부터, 일장은 거의 안 바뀌므로 맨 아래)
+  // g: 스마트팜 품종 자료(guide)의 목표 범위 이름
   const METRICS = [
-    { k: 'temp', n: '온도', u: '°C', c: '#ef4444' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6' }, { k: 'ph', n: 'pH', u: '', c: '#10b981' },
-    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' },
+    { k: 'temp', n: '온도', u: '°C', c: '#b45309', g: 'tempDay' }, { k: 'humidity', n: '습도', u: '%', c: '#3b82f6', g: 'humidity' }, { k: 'ec', n: 'EC', u: 'dS/m', c: '#8b5cf6', g: 'ec' }, { k: 'ph', n: 'pH', u: '', c: '#0f766e', g: 'ph' },
+    { k: 'co2', n: 'CO₂', u: 'ppm', c: '#64748b', g: 'co2' }, { k: 'lux', n: '광량', u: 'lux', c: '#eab308', g: 'lux' }, { k: 'ppfd', n: '광량', u: 'PPFD', c: '#db2777' }, { k: 'waterTemp', n: '수온', u: '°C', c: '#0ea5e9', g: 'waterTemp' }, { k: 'dayHours', n: '일장', u: '시간', c: '#f59e0b' },
     { k: 'cutG', n: '수확량 (하루)', u: 'g', c: '#ea580c' }, { k: 'cutGsum', n: '수확량 (누적)', u: 'g', c: '#c2410c' }, { k: 'cutN', n: '수확 개수 (하루)', u: '개', c: '#ea580c' }, { k: 'cutNsum', n: '수확 개수 (누적)', u: '개', c: '#c2410c' }]; // 수확량은 가끔 적으므로 맨 아래. 적은 작물에서만 보임. g·kg은 합치고 개수는 따로
   const GROUPS = [['temp', 'waterTemp', 'humidity', 'ec', 'ph'], ['dayHours', 'lux', 'ppfd', 'co2'], ['harvest']]; // 글 보기·출력의 줄 (입력 양식과 같음). 수확량은 적은 글에만 나옴
   function stageList() {
@@ -896,15 +1003,18 @@
         toast('다른 화면에서 지운 글입니다. 완료를 한 번 더 누르면 새 글로 저장합니다.', 'info'); return false;
       }
       const no = old ? (old.no || 0) : c.posts.reduce((m, p) => Math.max(m, p.no || 0), 0) + 1;
-      const names = [];
-      for (let i = 0; i < pfPhotos.length; i++) {
-        const p = pfPhotos[i];
-        if (p.name) { if ((old.photos || []).includes(p.name)) names.push(p.name); continue; }
+      const slots = [], photos = pfPhotos.slice(); let failed = null; // slots: 사진 순서대로의 파일 이름
+      const putPhoto = async (p, i) => {
+        if (p.name) { if ((old.photos || []).includes(p.name)) slots[i] = p.name; return; }
         let name = `${date}_${pad(no, 3)}_${i + 1}.jpg`, n = 2;
         while (nameUsed(c, name) || await store.read(`${PHOTO_DIR}/${c.id}/${name}`)) name = `${date}_${pad(no, 3)}_${i + 1}-${n++}.jpg`;
         await store.write(`${PHOTO_DIR}/${c.id}/${name}`, p.blob);
-        const k = c.id + '/' + name; photoUrl[k] = p.url; photoFile[k] = p.blob; delete thumbUrl[k]; thumbOk.delete(k); names.push(name);
-      }
+        const k = c.id + '/' + name; photoUrl[k] = p.url; photoFile[k] = p.blob; delete thumbUrl[k]; thumbOk.delete(k); slots[i] = name;
+      };
+      // 한 번에 4장씩 저장. 하나라도 못 하면 쓰고 있던 것까지 끝난 뒤 멈춤 → 글은 저장하지 않고 쓰던 내용을 그대로 둠
+      await pool(photos.map((p, i) => i), async i => { if (!failed) try { await putPhoto(photos[i], i); } catch (e) { failed = e; } });
+      if (failed) throw failed;
+      const names = slots.filter(Boolean);
       const entry = { id: old ? old.id : `pf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, no, date, stage, task: task || autoTask(c, date, old), metrics, memo, issue, photos: names, u: Math.max(Date.now(), old ? (old.u || 0) + 1 : 0) }; // u: 고친 때
       const kept = Object.entries((old && old.ph) || {}).filter(([n]) => pfPhotos.some(p => p.name === n)); if (kept.length) entry.ph = Object.fromEntries(kept); // 그대로 둔 사진의 지문
       if (old) c.posts[c.posts.indexOf(old)] = entry; else c.posts.unshift(entry);
@@ -1016,7 +1126,7 @@
     if (pfViewId) { const e = all.find(p => p.id === pfViewId); if (e) { box.innerHTML = detail(e); if (bigPhotos(photoKeys(cur, e).length)) loadPhotos(cur, [e]); else loadThumbs(cur, e.photos || []); return; } pfViewId = null; }
     const list = sorted(filtered());
     if (!list.length) {
-      box.innerHTML = `<div class="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500"><span class="text-3xl" aria-hidden="true">🌱</span><p class="text-sm font-semibold text-slate-700 mt-2">${!cur ? '아직 작물이 없습니다.' : all.length ? '검색 결과가 없습니다.' : '등록된 게시글이 없습니다.'}</p><p class="text-xs text-slate-400 mt-1">${!cur ? '오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 기록장을 만드세요.' : '오른쪽 위 [글쓰기]로 첫 Grow Log를 작성해 보세요.'}</p></div>`;
+      box.innerHTML = `<div class="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500"><span class="text-3xl" aria-hidden="true">🌱</span><p class="text-sm font-semibold text-slate-700 mt-2">${!cur ? '아직 작물이 없습니다.' : all.length ? '검색 결과가 없습니다.' : '등록된 게시글이 없습니다.'}</p><p class="text-xs text-slate-400 mt-1">${!cur ? '오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 기록장을 만드세요.' : '오른쪽 위 [글쓰기]로 첫 GrowLog를 작성해 보세요.'}</p></div>`;
       return;
     }
     const pages = Math.ceil(list.length / PF_PER); pfPage = Math.min(Math.max(pfPage, 1), pages);
@@ -1032,10 +1142,67 @@
         <td class="py-3 px-3 hidden md:table-cell text-xs text-slate-500 truncate max-w-[22rem]">${esc((e.memo || '').slice(0, 60))}</td>
       </tr>`;
     }).join('');
-    loadThumbs(cur, list.slice(start, start + PF_PER).map(e => (e.photos || [])[0]).filter(Boolean));
+    thumbing = loadThumbs(cur, list.slice(start, start + PF_PER).map(e => (e.photos || [])[0]).filter(Boolean));
     const pager = pages > 1 ? `<div class="flex justify-center gap-1.5 p-3 border-t border-slate-100 no-print">${Array.from({ length: pages }, (_, k) => `<button type="button" onclick="pfPage=${k + 1};render()" class="w-8 h-8 rounded-lg text-xs font-semibold ${k + 1 === pfPage ? 'bg-emerald-600 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}">${k + 1}</button>`).join('')}</div>` : '';
     box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden"><table class="w-full text-sm"><thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="py-2.5 px-3 w-14">번호</th><th class="py-2.5 px-3 text-left w-28">날짜</th><th class="py-2.5 px-3 text-left hidden sm:table-cell w-40">생육 단계</th><th class="py-2.5 px-3 text-left">제목</th><th class="py-2.5 px-3 text-left hidden md:table-cell">관찰 요약</th></tr></thead><tbody>${rows}</tbody></table>${pager}</div>`;
   };
+
+  // ------------------------------------------------------------------
+  // 연결한 품종의 목표와 비교
+  // ------------------------------------------------------------------
+  const GUIDES = ['#2563eb', '#c026d3', '#0891b2', '#a16207', '#7c3aed', '#64748b'], ALIKE = { temp: 3, humidity: 0, ec: 4, ph: 2, co2: 5, lux: 3, waterTemp: 2 }; // 가이드 선 색 · 실측 선과 비슷해서 안 쓰는 색
+  const guideColor = (mt, i) => { const l = GUIDES.filter((c, k) => k !== ALIKE[mt.k]); return l[i % l.length]; };
+  const PHASES = { germ: '발아·육묘', grow: '생육', harvest: '수확' }, RED = '#e11d48';
+  function phaseOf(st) { // 글의 생육 단계 → 품종 자료의 단계. 직접 쓴 이름이라 알 수 없으면 null (비교하지 않음)
+    if (!st || /점검|수확 ?후/.test(st)) return null;
+    if (/수확/.test(st)) return 'harvest';
+    if (/발아|파종|육묘|모종|번식|발근|접종|균사|포자|자리 잡기|휴면|눈 트기/.test(st)) return 'germ';
+    return /정식|활착|생육|생장|성장|자라|개화|착과|수정|적과|비대|착색|발이|자실체|퍼지기/.test(st) ? 'grow' : null;
+  }
+  // 품종마다의 목표 [최저, 최고]. EC·pH는 흙·배지에 맞춘 값과 배양액 값이 섞이면 배양액 값끼리만 비교 (off: 비교에서 뺌)
+  function targetsOf(g, ph) {
+    const rows = ((cur && cur.link) || []).map(id => {
+      const v = lib.find(x => x.id === id), x = v && (v.guide[g] || {})[ph];
+      return { id, name: varietyName(id), r: Array.isArray(x) && x.length === 2 && x.every(n => Number.isFinite(n)) ? x : null, base: v && /^(ec|ph)$/.test(g) ? v.base : '' };
+    });
+    const water = rows.some(x => x.r && !x.base);
+    rows.forEach(x => { x.off = !x.r || (water && !!x.base); });
+    return rows;
+  }
+  function common(rows) { // 모두 맞는 범위 (겹치는 구간). 없으면 null
+    const l = rows.filter(x => !x.off); if (!l.length) return null;
+    const lo = Math.max(...l.map(x => x.r[0])), hi = Math.min(...l.map(x => x.r[1])); return lo <= hi ? [lo, hi] : null;
+  }
+  const judge = (v, r) => !r || r[0] === r[1] ? 0 : v < r[0] ? -1 : v > r[1] ? 1 : 0; // 목표가 범위가 아니라 값 하나면 벗어남을 따지지 않음
+  const rangeText = (r, g) => { const f = n => /^(ec|ph)$/.test(g) && Number.isInteger(n) ? n.toFixed(1) : n.toLocaleString('ko-KR'); return r[0] === r[1] ? f(r[0]) : `${f(r[0])}~${f(r[1])}`; };
+  function drawTargets(mt, last) { // 그래프 위 범례와 아래 막대: 실측과 품종별 목표. last: 이 항목을 적은 가장 최근 글
+    const box = $('pf-targets'), bars = $('pf-bars'), link = (cur && cur.link) || [], note = t => `<p class="text-xs text-slate-500">${t}</p>`;
+    bars.innerHTML = '';
+    if (!cur) { box.innerHTML = ''; return; }
+    if (!link.length) { box.innerHTML = `<button type="button" onclick="openCropModal(true)" class="text-xs font-semibold text-emerald-700 hover:underline">＋ 스마트팜 품종을 연결하면 목표와 비교해 보여 줍니다</button>`; return; }
+    if (!mt.g) { box.innerHTML = mt.k === 'ppfd' ? note('품종 목표는 lux로 적은 값만 비교합니다.') : ''; return; }
+    if (!lib.length) { box.innerHTML = note('품종 자료를 읽지 못해 지금은 목표와 비교할 수 없습니다. 인터넷에 연결된 뒤 다시 열어 주세요.'); return; }
+    const recent = last || sorted(cur.posts).map(p => ({ st: p.stage }))[0], known = recent && phaseOf(recent.st), ph = known || 'grow', v = known && last ? last.v : null;
+    const rows = targetsOf(mt.g, ph), use = rows.filter(x => !x.off), all = common(rows);
+    const mark = r => { if (v === null || !r || r[0] === r[1]) return ''; const j = judge(v, r); return ` <b class="${j ? 'text-rose-600' : 'text-emerald-700'}">${j ? j < 0 ? '낮음' : '높음' : '맞음'}</b>`; };
+    let none = '없음';
+    if (!all && use.length > 2) { // 하나만 빼면 맞는 범위가 생기는 품종이 딱 하나면 알려 줌
+      const out = use.map(x => [x, common(use.filter(y => y !== x))]).filter(x => x[1]);
+      if (out.length === 1) none = `없음 <span class="font-normal text-slate-500">· ${esc(out[0][0].name.split('(')[0].trim())} 빼면 ${rangeText(out[0][1], mt.g)}</span>`;
+    }
+    const key = (c, w, no) => `<svg width="34" height="14" aria-hidden="true"><line x1="0" x2="${no ? 20 : 34}" y1="7" y2="7" stroke="${c}" stroke-width="${w}"${no ? ' stroke-opacity=".45"' : ''}/>${no ? `<text x="23" y="11" font-size="11" font-weight="700" fill="${c}">${no}</text>` : ''}</svg>`;
+    box.innerHTML = `<div class="tg">${last ? `${key(mt.c, 3)}<b>실측</b><b class="r">${last.v}${mt.u && ' ' + mt.u}</b><span class="text-slate-500">${esc(last.d.slice(5))}</span>` : ''}`
+      + rows.map((x, i) => `${x.off ? '<span></span>' : key(guideColor(mt, i), 1.5, i + 1)}<a href="${SMARTFARM}v/${encodeURIComponent(x.id)}.html" target="smartfarm" class="text-slate-800 underline decoration-slate-300 underline-offset-2" title="스마트팜에서 보기">${esc(x.name)}</a>`
+        + (!x.r ? '<span class="w text-slate-500">목표 자료 없음</span>' : x.off ? `<span class="r text-slate-500">${rangeText(x.r, mt.g)}</span><span class="text-slate-500">${x.base} 기준 제외</span>` : `<span class="r">${rangeText(x.r, mt.g)}</span><span>${mark(x.r)}${x.base ? ` <span class="text-slate-500">${x.base} 기준</span>` : ''}</span>`)).join('')
+      + (rows.length > 1 && use.length ? `<svg width="34" height="14" aria-hidden="true"><rect y="2" width="34" height="10" rx="2" fill="#000" fill-opacity=".07"/></svg><b class="text-emerald-800">모두 맞는 범위${use.length < rows.length ? ` <span class="font-normal text-slate-500">(${use.length}개)</span>` : ''}</b>${all ? `<b class="r text-emerald-800">${rangeText(all, mt.g)}</b><span>${mark(all)}</span>` : `<b class="w text-rose-600">${none}</b>`}` : '')
+      + `</div><p class="mt-1 text-xs text-slate-500">${recent && !known ? `‘${esc(recent.st)}’ 단계는 알 수 없어 생육 단계의 목표를 보여 줍니다` : `${PHASES[ph]} 단계${mt.g === 'tempDay' ? ' 낮 온도' : ''} 목표 · 가는 선은 가운데값`}</p>`;
+    // 그래프 아래: 최근 값이 품종별 목표 범위의 어디쯤인지 막대로
+    const ends = [...rows.filter(x => x.r).flatMap(x => x.r), ...(v === null ? [] : [v])], lo = Math.min(...ends), hi = Math.max(...ends), gap = (hi - lo || 1) * 0.06, at = n => ((n - lo + gap) / (hi - lo + gap * 2) * 100).toFixed(2);
+    const bar = (r, c) => `<div class="tb-bar">${r ? `<i style="left:${at(r[0])}%;width:${(at(r[1]) - at(r[0])).toFixed(2)}%;background:${c}"></i>` : ''}${v !== null ? `<u style="left:${at(v)}%"></u>` : ''}</div>`;
+    bars.innerHTML = `<p class="text-xs text-slate-500 mb-1"><b class="text-slate-700">품종별 목표</b> · ${PHASES[ph]} 단계${mt.g === 'tempDay' ? ' 낮 온도' : ''}${v !== null ? ` · <span class="inline-block w-0.5 h-3 align-middle bg-slate-900"></span> 최근 값 ${v}${mt.u && ' ' + mt.u} (${esc(last.d.slice(5))})` : recent && !known ? ` <span class="whitespace-nowrap">(‘${esc(recent.st)}’은 비교할 단계를 알 수 없음)</span>` : ''}</p>`
+      + rows.map(x => `<div class="tb"><a href="${SMARTFARM}v/${encodeURIComponent(x.id)}.html" target="smartfarm" class="font-semibold text-slate-800 underline decoration-slate-300 underline-offset-2" title="스마트팜에서 보기">${esc(x.name)}</a>${bar(x.r, x.off ? '#cbd5e1' : '#94a3b8')}<span>${x.r ? rangeText(x.r, mt.g) + (x.base ? ` <span class="text-slate-500">${x.base} 기준${x.off ? ', 비교 안 함' : ''}</span>` : '') + (x.off ? '' : mark(x.r)) : '<span class="text-slate-500">목표 자료 없음</span>'}</span></div>`).join('')
+      + (rows.length > 1 && use.length ? `<div class="tb"><b class="text-emerald-800">모두 맞는 범위${use.length < rows.length ? ` <span class="font-normal text-slate-500">(${use.length}개 품종)</span>` : ''}</b>${bar(all, '#10b981')}<span class="font-bold ${all ? 'text-emerald-800' : 'text-rose-600'}">${all ? rangeText(all, mt.g) + mark(all) : none}</span></div>` : '');
+  }
 
   // 현장 실측 환경 데이터 누적 그래프 (외부 라이브러리 없이 SVG로 그림)
   window.renderChart = function () {
@@ -1045,8 +1212,11 @@
     sel.innerHTML = show.map(x => `<option value="${x.k}">${x.n}${x.u && !/^cut/.test(x.k) ? ` (${x.u})` : ''}</option>`).join('');
     if (show.some(x => x.k === old)) sel.value = old;
     let mt = METRICS.find(x => x.k === sel.value) || METRICS[0]; const cut = /^cut/.test(mt.k), type = $('chart-type').value;
-    let pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, v: cut ? cutOf(e.metrics, mt.k) : parseFloat((e.metrics || {})[mt.k]) }))
+    let pts = (cur ? cur.posts : []).map(e => ({ d: e.date || '', no: e.no || 0, st: e.stage || '', v: cut ? cutOf(e.metrics, mt.k) : parseFloat((e.metrics || {})[mt.k]) }))
       .filter(p => p.d && isFinite(p.v)).sort((a, b) => a.d.localeCompare(b.d) || a.no - b.no);
+    drawTargets(mt, pts[pts.length - 1]);
+    const linked = !!(mt.g && lib.length && cur && cur.link && cur.link.length), bands = {}; // 단계마다의 모두 맞는 범위
+    pts.forEach(p => { const ph = linked && phaseOf(p.st); p.r = ph ? ph in bands ? bands[ph] : (bands[ph] = common(targetsOf(mt.g, ph))) : null; p.g = ph ? targetsOf(mt.g, ph).map(x => x.off ? null : (x.r[0] + x.r[1]) / 2) : []; }); // g: 품종별 가이드 (목표의 가운데값)
     if (!pts.length) { box.innerHTML = `<p class="text-sm text-slate-400 text-center py-10">${mt.n} 값이 입력된 게시글이 아직 없습니다.</p>`; return; }
     const r2 = v => Math.round(v * 100) / 100;
     if (cut) { // 같은 날 거둔 것은 합치고, 누적이면 날짜순으로 더해 감
@@ -1056,8 +1226,12 @@
       pts.forEach(p => { p.v = r2(kg ? p.v / 1000 : p.v); });
     }
     const W = Math.min(800, box.clientWidth || 800), H = W < 500 ? 220 : 260, // 좁은 화면에서는 줄여 그리지 않고 폭에 맞춰 그림 → 글자가 작아지지 않음
-      L = 48, Rm = 16, T = 16, B = 40;
-    let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+      L = 48, T = 16, B = 40;
+    const tails = new Map(); // 가이드 선 끝의 번호. 값이 같은 품종은 묶음 (1·2)
+    (linked && !cut ? cur.link : []).forEach((id, k) => { let i = pts.length - 1; while (i >= 0 && !Number.isFinite(pts[i].g[k])) i--; if (i >= 0) { const at = i + '/' + pts[i].g[k]; if (!tails.has(at)) tails.set(at, { i, v: pts[i].g[k], ks: [] }); tails.get(at).ks.push(k); } });
+    const Rm = Math.max(16, ...[...tails.values()].map(t => 8 + t.ks.length * 11));
+    const ends = pts.flatMap(p => [p.v, ...(p.r || []), ...(p.g || []).filter(Number.isFinite)]), out = p => judge(p.v, p.r) !== 0;
+    let lo = Math.min(...ends), hi = Math.max(...ends);
     if (type === 'bar' || cut) lo = Math.min(0, lo);
     if (lo === hi) { lo -= 1; hi += 1; }
     const pad = (hi - lo) * 0.1; if (!cut && type !== 'bar' || lo < 0) lo -= pad; hi += pad;
@@ -1066,19 +1240,38 @@
     const fmt = v => Math.abs(hi - lo) >= 20 ? Math.round(v) : Math.round(v * 10) / 10;
     let g = '';
     for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Y(v); g += `<line x1="${L}" x2="${W - Rm}" y1="${y}" y2="${y}" stroke="#e2e8f0"/><text x="${L - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${fmt(v)}</text>`; }
+    pts.forEach((p, i) => { // 목표 띠 (그 글의 생육 단계 기준). 값 하나면 얇은 띠
+      if (!p.r) return; const x = X(i) - step / 2, y = Y(p.r[1]);
+const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r[0] === p.r[1] ? y - 2.5 : y}" width="${step}" height="${h}" fill="#000" fill-opacity=".07"/>`;
+    });
+    // 품종별 가이드 선: 날짜마다 그 글의 생육 단계 목표. 여러 선이 겹치는 구간은 색을 번갈아 칠함
+    const gx = [L, ...pts.map((p, i) => X(i)), W - Rm], gv = [pts[0], ...pts, pts[n - 1]].map(p => p.g || []); let guide = '';
+    for (let i = 0; i <= n && tails.size; i++) {
+      const same = {}; gv[i].forEach((v, k) => { const w = gv[i + 1][k]; if (Number.isFinite(v) && Number.isFinite(w)) (same[v + '/' + w] = same[v + '/' + w] || []).push(k); });
+      for (const ks of Object.values(same)) ks.forEach((k, q) => { guide += `<line class="guide" x1="${gx[i]}" y1="${Y(gv[i][k])}" x2="${gx[i + 1]}" y2="${Y(gv[i + 1][k])}" stroke="${guideColor(mt, k)}" stroke-width="1.5" stroke-opacity=".45"${ks.length > 1 ? ` stroke-dasharray="7 ${7 * (ks.length - 1)}" stroke-dashoffset="${-7 * q}"` : ''}/>`; });
+    }
+    let below = -99; // 번호끼리 겹치지 않게 아래로 밀어 놓음
+    [...tails.values()].sort((a, b) => Y(a.v) - Y(b.v)).forEach(t => {
+      below = Math.max(Y(t.v) + 4, below + 12);
+      guide += `<text x="${t.i === n - 1 ? W - Rm + 4 : X(t.i) + 4}" y="${below}" font-size="11" font-weight="700">${t.ks.map((k, q) => `${q ? '<tspan fill="#94a3b8">·</tspan>' : ''}<tspan fill="${guideColor(mt, k)}">${k + 1}</tspan>`).join('')}</text>`;
+    });
+    if (type !== 'bar') g += guide;
     const every = Math.max(1, Math.ceil(n / Math.min(8, Math.floor((W - L - Rm) / 48))));
     pts.forEach((p, i) => { if (i === n - 1 || (i % every === 0 && n - 1 - i >= every)) g += `<text x="${X(i)}" y="${H - B + 19}" text-anchor="middle" font-size="11" fill="#64748b">${p.d.slice(5)}</text>`; });
-    const tip = p => `<title>${p.d} · ${mt.n} ${p.v}${mt.u ? ' ' + mt.u : ''}</title>`;
+    const tip = p => `<title>${p.d} · ${mt.n} ${p.v}${mt.u ? ' ' + mt.u : ''}${p.r ? ` (목표 ${rangeText(p.r, mt.g)})` : ''}</title>`;
     if (type === 'bar') {
       const bw = Math.max(4, Math.min(40, step * 0.6)), y0 = Y(Math.max(lo, 0));
-      pts.forEach((p, i) => { const y = Y(p.v); g += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y0 - y))}" rx="3" fill="${mt.c}" opacity=".85">${tip(p)}</rect>`; });
+      pts.forEach((p, i) => { const y = Y(p.v); g += `<rect x="${X(i) - bw / 2}" y="${Math.min(y, y0)}" width="${bw}" height="${Math.max(1, Math.abs(y0 - y))}" rx="3" fill="${out(p) ? RED : mt.c}" opacity=".85">${tip(p)}</rect>`; });
+      g += guide;
     } else {
-      if (type === 'line' && n > 1) g += `<polyline fill="none" stroke="${mt.c}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i)},${Y(p.v)}`).join(' ')}"/>`;
-      pts.forEach((p, i) => { g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${step < 11 ? 2.5 : type === 'dot' ? 5 : 4}" fill="#fff" stroke="${mt.c}" stroke-width="${step < 11 ? 1.5 : 2.5}">${tip(p)}</circle>`; });
+      if (type === 'line' && n > 1) g += `<polyline fill="none" stroke="${mt.c}" stroke-width="3" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i)},${Y(p.v)}`).join(' ')}"/>`;
+      pts.forEach((p, i) => { g += `<circle cx="${X(i)}" cy="${Y(p.v)}" r="${step < 11 ? 2.5 : type === 'dot' ? 5 : 4}" fill="${out(p) ? RED : '#fff'}" stroke="${out(p) ? RED : mt.c}" stroke-width="${step < 11 ? 1.5 : 2.5}">${tip(p)}</circle>`; });
     }
+    const ranged = pts.filter(p => p.r && p.r[0] !== p.r[1]), outN = ranged.filter(out).length, many = linked && cur.link.length > 1;
+    const band = ranged.length ? `<br>${many ? '모두 맞는 범위' : '품종 목표 범위'}에서 벗어남 <b class="${outN ? 'text-rose-600' : 'text-emerald-700'}">${outN}건</b> / ${ranged.length}건` : '';
     const vals = pts.map(p => p.v), avg = vals.reduce((a, b) => a + b, 0) / n;
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="${mt.n} 누적 그래프">${g}</svg>
-      <p class="text-xs text-slate-500 mt-1 text-right">${cut ? `수확한 날 ${n}일 · ` + (/sum$/.test(mt.k) ? `합계 ${vals[n - 1].toLocaleString('ko-KR')}${mt.u}` : `하루 평균 ${r2(avg).toLocaleString('ko-KR')}${mt.u} · 가장 많은 날 ${Math.max(...vals).toLocaleString('ko-KR')}${mt.u}`) : `${n}건 · 최저 ${Math.min(...vals)} · 평균 ${Math.round(avg * 10) / 10} · 최고 ${Math.max(...vals)}${mt.u ? ' ' + mt.u : ''}`}</p>`;
+      <p class="text-xs text-slate-500 mt-1 text-right">${cut ? `수확한 날 ${n}일 · ` + (/sum$/.test(mt.k) ? `합계 ${vals[n - 1].toLocaleString('ko-KR')}${mt.u}` : `하루 평균 ${r2(avg).toLocaleString('ko-KR')}${mt.u} · 가장 많은 날 ${Math.max(...vals).toLocaleString('ko-KR')}${mt.u}`) : `${n}건 · 최저 ${Math.min(...vals)} · 평균 ${Math.round(avg * 10) / 10} · 최고 ${Math.max(...vals)}${mt.u ? ' ' + mt.u : ''}`}${band}</p>`;
   };
 
   let chartW = innerWidth; addEventListener('resize', () => { if (innerWidth !== chartW) { chartW = innerWidth; renderChart(); } }); // 휴대폰을 돌리면 다시 그림
@@ -1184,7 +1377,7 @@
   window.importBackup = async function (ev) {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
     try {
-      const j = JSON.parse(await f.text()); if (!j || j.app !== 'GrowLog' || !j.files) throw new Error('Grow Log 백업 파일이 아닙니다.');
+      const j = JSON.parse(await f.text()); if (!j || j.app !== 'GrowLog' || !j.files) throw new Error('GrowLog 백업 파일이 아닙니다.');
       let n = 0;
       const here = k => k.replace(/^((?:backup\/(?:deleted\/)?)?)([^/]+)(?=\/)/, (x, pre, d) => pre + (d === DIRS[0] || d === OLD_DIRS[0] ? POST_DIR : d === DIRS[1] || d === OLD_DIRS[1] ? PHOTO_DIR : d));
       for (const [raw, v] of Object.entries(j.files)) {
@@ -1202,7 +1395,7 @@
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
-  //   appProperties: app=growlog, k=dir|post|photo|names(고친 작물 이름), n=폴더 이름|글 id, u=고친 때, h=내용 지문, no=글 번호, del=1(지움)
+  //   appProperties: app=growlog, k=dir|post|photo|names(고친 작물 이름)|links(연결한 품종), n=폴더 이름|글 id, u=고친 때, h=내용 지문, no=글 번호, del=1(지움)
   // ------------------------------------------------------------------
   const GOOGLE_CLIENT_ID = '359679472602-9obkf0c40scku509ia3860s4uhs303ol.apps.googleusercontent.com'; // 구글에 앱을 등록하면 받는 번호 (비밀 아님)
   const GSI = 'https://accounts.google.com/gsi/client', DRIVE = 'https://www.googleapis.com';
@@ -1214,8 +1407,8 @@
     const m = syncMemo(); if (!m.at) return;
     $('sync-info').textContent = `☁️ 마지막 Sync: ${m.at} · ${m.email}`; $('sync-info').classList.remove('hidden');
   }
-  // 마지막 Sync 때 맞춘 글의 고친 때(seen)와 지금을 견주어, 아직 안 올린 글(새 글·고친 글·지운 글·고친 작물 이름) 수를 버튼에 표시. Sync를 안 쓰면 표시 안 함
-  const nowSeen = () => Object.fromEntries(crops.flatMap(c => [...c.posts.map(p => [p.id, p.u || 0]), ...(c.nu ? [['name:' + c.id, c.nu]] : [])]));
+  // 마지막 Sync 때 맞춘 글의 고친 때(seen)와 지금을 견주어, 아직 안 올린 글(새 글·고친 글·지운 글·고친 작물 이름·품종 연결) 수를 버튼에 표시. Sync를 안 쓰면 표시 안 함
+  const nowSeen = () => Object.fromEntries(crops.flatMap(c => [...c.posts.map(p => [p.id, p.u || 0]), ...(c.nu ? [['name:' + c.id, c.nu]] : []), ...(c.lu ? [['link:' + c.id, c.lu]] : [])]));
   function pendingCount(m) {
     const now = nowSeen(), gone = crops.flatMap(c => Object.entries(c.dels));
     if (m.seen) return Object.keys(now).filter(k => now[k] !== m.seen[k]).length + gone.filter(([id]) => id in m.seen).length;
@@ -1273,7 +1466,7 @@
 
   // 드라이브에 있는 것 목록 (같은 것이 둘이면 지운 표시 → 나중에 고친 것 순으로 하나만)
   async function listDrive() {
-    const R = { dir: {}, post: {}, photo: {}, names: {} }; let page = '';
+    const R = { dir: {}, post: {}, photo: {}, names: {}, links: {} }; let page = '';
     do {
       const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,appProperties,parents)' });
       if (page) q.set('pageToken', page);
@@ -1304,7 +1497,7 @@
 
   window.syncDrive = async function () {
     if (syncing) return;
-    if (!/^https?:$/.test(location.protocol)) { toast('Sync는 웹 주소(super4osition.github.io/GrowLog)로 연 Grow Log에서 됩니다.', 'info'); return; }
+    if (!/^https?:$/.test(location.protocol)) { toast('Sync는 웹 주소(super4osition.github.io/GrowLog)로 연 GrowLog에서 됩니다.', 'info'); return; }
     if (!GOOGLE_CLIENT_ID) { toast('Sync는 아직 준비 중입니다.', 'info'); return; }
     if (!store) { toast('먼저 폴더를 연결해 주세요.', 'error'); return; }
     if (!navigator.onLine) { toast('인터넷이 없어 Sync를 할 수 없습니다. 기록은 이 기기에 저장되어 있으니, 연결된 뒤 눌러 주세요.', 'info'); return; }
@@ -1313,23 +1506,24 @@
     try {
       await access(); await login();
       if (!await leaveForm()) return; // 쓰던 글도 저장해서 함께 맞춤
+      let drive = listDrive(); drive.catch(() => {}); // 계정을 확인하는 동안 목록도 함께 받음
       const email = (await (await gfetch('/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress, last = syncMemo().email;
-      if (last && last !== email && !await ask('다른 구글 계정입니다', `지난번에는 ${last} 계정과 맞췄습니다. 이번에는 ${email} 계정의 드라이브와 합칠까요?`)) { token = null; return; }
+      if (last && last !== email) { drive = null; if (!await ask('다른 구글 계정입니다', `지난번에는 ${last} 계정과 맞췄습니다. 이번에는 ${email} 계정의 드라이브와 합칠까요?`)) { token = null; return; } }
       m.classList.remove('hidden'); m.classList.add('flex'); step('기록을 비교하고 있습니다…');
-      const n = await syncOnce(step), d = new Date();
+      const n = await syncOnce(step, drive), d = new Date();
       try { localStorage.setItem(SYNC_KEY, JSON.stringify({ email, at: `${today()} ${pad(d.getHours())}:${pad(d.getMinutes())}`, seen: nowSeen() })); } catch (e) { /* 무시 */ }
       showSyncInfo(); showPending();
-      const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`, n.name && `작물 이름 ${n.name}개`].filter(Boolean).join(' · ');
+      const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`, n.name && `작물 이름 ${n.name}개`, n.link && `품종 연결 ${n.link}개`].filter(Boolean).join(' · ');
       toast(msg ? `Sync를 마쳤습니다: ${msg}` : '이미 최신입니다 👍', 'success');
     } catch (e) { console.error(e); toast(e.message, 'error'); }
     finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
   };
 
-  async function syncOnce(step) {
+  async function syncOnce(step, drive) {
     const bad = await loadAll();
     if (bad.length) throw new Error(`읽지 못한 기록 파일이 있어 Sync를 멈췄습니다: ${bad.join(', ')}`);
-    const cnt = { up: 0, down: 0, gone: 0, photo: 0, name: 0 }, dirty = new Set();
-    const R = await listDrive(), photoPath = (c, n) => `${PHOTO_DIR}/${c.id}/${n}`;
+    const cnt = { up: 0, down: 0, gone: 0, photo: 0, name: 0, link: 0 }, dirty = new Set();
+    const R = await (drive || listDrive()), photoPath = (c, n) => `${PHOTO_DIR}/${c.id}/${n}`;
     const find = id => { for (const c of crops) { const e = c.posts.find(p => p.id === id); if (e) return { c, e }; } return null; };
     const onDisk = {}, disk = async c => onDisk[c.id] || (onDisk[c.id] = new Set(await store.list(`${PHOTO_DIR}/${c.id}`)));
     const dir = async (n, name, parent) => {
@@ -1343,18 +1537,21 @@
     const retirePhotos = async (id, keep) => { for (const x of Object.values(R.photo)) if (x.n === id && !x.del && !keep.includes(x.h)) await retire(x); };
     const dropLocal = async (c, e) => { await keepDeleted(c, e); c.posts = c.posts.filter(p => p !== e); delete onDisk[c.id]; dirty.add(c); };
 
-    // 고친 작물 이름: 나중에 고친 쪽을 따름. 작물은 처음 이름(cropId)으로 알아봄
-    const nameFile = R.names.names, names = nameFile ? await (await gfetch(`/drive/v3/files/${nameFile.id}?alt=media`)).json() : {};
-    const takeName = c => { const x = names[c.id]; if (x && x.name && x.nu > (c.nu || 0)) { c.name = String(x.name); c.nu = x.nu; dirty.add(c); return true; } return false; };
+    // 고친 작물 이름과 품종 연결: 나중에 고친 쪽을 따름. 작물은 처음 이름(cropId)으로 알아봄. 예전 판이 이름 파일을 다시 써도 연결이 지워지지 않게 파일을 따로 둠
+    const SHARED = [
+      { k: 'names', cnt: 'name', file: '작물 이름.json', at: 'nu', get: c => ({ name: c.name, nu: c.nu }), ok: x => x.name, set: (c, x) => { c.name = String(x.name); } },
+      { k: 'links', cnt: 'link', file: '품종 연결.json', at: 'lu', get: c => ({ link: c.link, lu: c.lu }), ok: x => Array.isArray(x.link), set: (c, x) => { c.link = x.link.map(String); } }];
+    await Promise.all(SHARED.map(async h => { h.old = R[h.k][h.k]; h.all = h.old ? await (await gfetch(`/drive/v3/files/${h.old.id}?alt=media`)).json() : {}; }));
+    const takeShared = (c, h) => { const x = h.all[c.id]; if (x && h.ok(x) && x[h.at] > (c[h.at] || 0)) { h.set(c, x); c[h.at] = x[h.at]; dirty.add(c); return true; } return false; };
 
     try {
-      for (const c of crops) if (takeName(c)) cnt.name++;
-      const mineNew = crops.filter(c => c.nu && c.nu > ((names[c.id] || {}).nu || 0));
-      if (mineNew.length) {
-        for (const c of mineNew) { names[c.id] = { name: c.name, nu: c.nu }; cnt.name++; }
-        const meta = { name: '작물 이름.json', appProperties: { app: 'growlog', k: 'names', n: 'names', u: String(Math.max(...Object.values(names).map(x => x.nu || 0))) } };
-        if (!nameFile) meta.parents = [root];
-        await putFile(nameFile && nameFile.id, meta, new Blob([JSON.stringify(names, null, 2)], { type: 'application/json' }));
+      for (const h of SHARED) {
+        for (const c of crops) if (takeShared(c, h)) cnt[h.cnt]++;
+        const mine = crops.filter(c => c[h.at] && c[h.at] > ((h.all[c.id] || {})[h.at] || 0)); if (!mine.length) continue;
+        for (const c of mine) { h.all[c.id] = h.get(c); cnt[h.cnt]++; }
+        const meta = { name: h.file, appProperties: { app: 'growlog', k: h.k, n: h.k, u: String(Math.max(...Object.values(h.all).map(x => x[h.at] || 0))) } };
+        if (!h.old) meta.parents = [root];
+        await putFile(h.old && h.old.id, meta, new Blob([JSON.stringify(h.all, null, 2)], { type: 'application/json' }));
       }
 
       // 0) 사진 지문 (한 번만 계산해 글에 적어 둠)
@@ -1388,7 +1585,7 @@
         const p = j && j.post, cid = cropId((j && j.crop) || '');
         if (!p || p.id !== id || !/^[\w-]+$/.test(id) || !cid || !Array.isArray(j.photos)) throw new Error('드라이브에 읽을 수 없는 글이 있어 멈췄습니다.');
         let c = here ? here.c : crops.find(z => z.id === cid);
-        if (!c) { c = { id: cid, name: j.name || j.crop, posts: [], dels: {} }; takeName(c); crops.push(c); sortCrops(); }
+        if (!c) { c = { id: cid, name: j.name || j.crop, posts: [], dels: {} }; SHARED.forEach(h => takeShared(c, h)); crops.push(c); sortCrops(); }
         const mine = here && here.e, have = await disk(c), names = [], ph = {};
         for (const { n: raw, h } of j.photos) { // 이름이 같은 다른 사진이 있으면 이름만 바꿈
           let n = mine && h && (mine.photos || []).find(z => hashOf(mine, z) === h && !names.includes(z));
@@ -1532,7 +1729,7 @@
   })();
 
   showSyncInfo();
-  init();
+  init().finally(loadLib);
   // 한 번 연 뒤에는 인터넷 없이도 열리게 함 (sw.js)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
   </script>
