@@ -26,7 +26,7 @@
   <!--
     GrowLog (재배 포트폴리오 단독판) — 혼자 쓰는 재배 기록·사진 일지. 품종 목표는 스마트팜 자료를 읽어 비교만 함
     - 화면·인쇄 디자인은 스마트팜 앱(app/index.html)의 "재배 포트폴리오" 탭을 그대로 옮김
-    - 저장: 고른 폴더 안의 "GrowLog" 폴더
+    - 저장: 고른 폴더 안의 growlog 폴더 (growlog를 골랐으면 그 폴더). 예전에 만든 "GrowLog"가 있으면 그것을 계속 씀
         records/<작물>.json         글 (스마트팜 앱 journal/portfolios 와 같은 형식)
         photos/<작물>/<날짜>_<글번호>_<순번>.jpg
         backup/                     고치기 전 내용,  backup/deleted/  지운 글·사진 (영구 삭제 없음)
@@ -212,7 +212,7 @@
             <p class="text-xs text-slate-500 hidden sm:block">어떤 작물이든 · 재배 기록과 사진 일지</p>
           </div>
         </div>
-        <a href="https://super4osition.github.io/smartfarm/" target="smartfarm" class="lg:order-1 h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#1C312A] border border-slate-300 hover:opacity-90" title="스마트팜을 엽니다 (작물·품종별 재배 기준 자료집)" aria-label="스마트팜 열기"><svg aria-hidden="true" class="h-8 w-auto" viewBox="0 0 40 50"><path d="M5 1.1H36.4A2.5 2.5 0 0 1 38.9 3.6V46.4A2.5 2.5 0 0 1 36.4 48.9H5A3.9 3.9 0 0 1 1.1 45V5A3.9 3.9 0 0 1 5 1.1Z" fill="#F3EBDA" stroke="#1C312A" stroke-width="2.2"/><path d="M6.6 42.6H38.5V44.6H6.6A1 1 0 0 1 6.6 42.6Z" fill="#1C312A"/><g transform="translate(-6.24 -6.9) scale(.82)"><path d="M29.4 31H34.6V44.5L32 55L29.4 44.5Z" fill="#1C312A"/><path d="M29.4 44.5L30.7 46.2L32 44.5L33.3 46.2L34.6 44.5" stroke="#F3EBDA" stroke-linejoin="round" fill="none"/><path d="M30.9 50.8H33.1" stroke="#F3EBDA" stroke-linecap="round"/><path d="M32 33C23 33 15 26 14 15C25 15 32 22 32 33Z" fill="#1C312A"/><path d="M32 38C32 27 39 19 50 18C50 29 43 37 32 38Z" fill="#1C312A"/></g></svg></a>
+        <a href="https://super4osition.github.io/smartfarm/app/index.html" target="smartfarm" class="lg:order-1 h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#1C312A] border border-slate-300 hover:opacity-90" title="스마트팜을 엽니다 (작물·품종별 재배 기준 자료집)" aria-label="스마트팜 열기"><svg aria-hidden="true" class="h-8 w-auto" viewBox="0 0 40 50"><path d="M5 1.1H36.4A2.5 2.5 0 0 1 38.9 3.6V46.4A2.5 2.5 0 0 1 36.4 48.9H5A3.9 3.9 0 0 1 1.1 45V5A3.9 3.9 0 0 1 5 1.1Z" fill="#F3EBDA" stroke="#1C312A" stroke-width="2.2"/><path d="M6.6 42.6H38.5V44.6H6.6A1 1 0 0 1 6.6 42.6Z" fill="#1C312A"/><g transform="translate(-6.24 -6.9) scale(.82)"><path d="M29.4 31H34.6V44.5L32 55L29.4 44.5Z" fill="#1C312A"/><path d="M29.4 44.5L30.7 46.2L32 44.5L33.3 46.2L34.6 44.5" stroke="#F3EBDA" stroke-linejoin="round" fill="none"/><path d="M30.9 50.8H33.1" stroke="#F3EBDA" stroke-linecap="round"/><path d="M32 33C23 33 15 26 14 15C25 15 32 22 32 33Z" fill="#1C312A"/><path d="M32 38C32 27 39 19 50 18C50 29 43 37 32 38Z" fill="#1C312A"/></g></svg></a>
         <button onclick="printLog()" class="lg:order-1 h-10 w-10 shrink-0 flex items-center justify-center rounded-xl bg-[#2B473D] text-white border border-[#4C7264] hover:bg-[#4C7264]" title="인쇄 / PDF 출력" aria-label="인쇄 / PDF 출력">
           <span class="leading-none" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#F3EBDA" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M7 8V3.5h10V8"/><path d="M7 17H4.5A1.5 1.5 0 0 1 3 15.500V9.500A1.500 1.500 0 0 1 4.500 8h15A1.500 1.500 0 0 1 21 9.500v6A1.500 1.500 0 0 1 19.500 17H17"/><path d="M7 13.500h10v7H7z"/><path d="M9.500 16h5M9.500 18.200h3"/><path d="M17.800 10.800h.01" stroke-width="2.2"/></svg></span>
         </button>
@@ -331,7 +331,12 @@
           </div>
           <div class="flex flex-col justify-between bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-2"><span class="text-purple-600 mr-1.5" aria-hidden="true">📷</span>현장 관찰 사진 업로드</label>
+              <label class="block text-xs font-bold text-slate-700 mb-2"><span class="text-purple-600 mr-1.5 [@media(pointer:coarse)]:hidden" aria-hidden="true">📷</span>현장 관찰 사진 업로드</label>
+              <!-- 휴대폰·태블릿에서만 보임. PC에서는 카메라 대신 파일 고르기 창이 열리므로 숨김 -->
+              <label class="hidden [@media(pointer:coarse)]:flex items-center justify-center gap-2 w-full h-11 mb-2 rounded-xl bg-[#2B473D] border border-[#4C7264] text-[#F3EBDA] font-bold text-sm cursor-pointer">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M8.200 6.500 9.700 4h4.600l1.500 2.500h3.700A1.500 1.500 0 0 1 21 8v10.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18.500V8a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="13" r="3.800"/><path d="M18 9.700h.01" stroke-width="2.200"/></svg><span>바로 찍기</span>
+                <input type="file" id="log-camera-input" accept="image/*" capture="environment" onchange="handlePhotoFiles([...this.files]); this.value=''" class="hidden">
+              </label>
               <label id="photo-dropzone" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-xl bg-white hover:bg-purple-50/40 hover:border-purple-400 transition cursor-pointer overflow-hidden relative">
                 <div id="log-photo-placeholder" class="text-center p-4">
                   <span class="text-2xl text-slate-400 mb-1 leading-none" aria-hidden="true">☁️</span>
@@ -356,7 +361,7 @@
         <div class="pf-screen-only flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200 card-shadow">
           <div>
             <h3 class="text-base font-bold text-slate-900 flex items-center gap-2"><span class="text-emerald-600" aria-hidden="true">🔖</span>GrowLog 게시판</h3>
-            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code>GrowLog/<span class="dir-post"></span>/</code>에 글, <code>GrowLog/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
+            <p class="text-xs text-slate-500 mt-0.5">작물별로 <code><span class="dir-root">growlog</span>/<span class="dir-post"></span>/</code>에 글, <code><span class="dir-root">growlog</span>/<span class="dir-photo"></span>/</code>에 사진이 저장됩니다.</p>
             <p id="harvest-sum" class="hidden mt-1.5 text-sm font-bold text-emerald-700"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
@@ -389,7 +394,15 @@
     <div class="no-print pt-2 flex justify-center text-center text-xs text-slate-500">
       <!-- 버전: 웹에 올릴 때만 번호를 올리고, 새 버전을 목록 맨 위에 적음 (품종 추가는 번호를 올리지 않음) -->
       <details id="app-version">
-        <summary class="cursor-pointer select-none underline">버전 1.0 · 바뀐 점</summary>
+        <summary class="cursor-pointer select-none underline">버전 1.1 · 바뀐 점</summary>
+        <p class="mt-2 font-semibold text-slate-600">1.1 (2026-12-31)</p>
+        <ul class="list-disc pl-4 mt-1 space-y-0.5 text-left">
+          <li>휴대폰에서 글을 쓸 때 [바로 찍기]로 사진을 찍어 붙입니다.</li>
+          <li>기록 폴더가 없어졌으면 Sync보다 먼저 폴더를 고르게 합니다.</li>
+          <li>새 저장 폴더 이름은 growlog입니다. 쓰던 폴더는 그대로 이어 씁니다.</li>
+          <li>구글 드라이브의 Grow Log 폴더는 첫 Sync 때 이름만 growlog로 바뀝니다.</li>
+          <li>스마트팜으로 갈 때 안내 화면이 번쩍이지 않습니다.</li>
+        </ul>
         <p class="mt-2 font-semibold text-slate-600">1.0 (2026-12-29)</p>
         <ul class="list-disc pl-4 mt-1 space-y-0.5 text-left">
           <li>버전 번호를 붙이기 시작했습니다.</li>
@@ -408,7 +421,7 @@
       <h2 class="text-lg font-bold text-slate-900">GrowLog</h2>
       <p id="gate-msg" class="text-sm text-slate-600 mt-2 leading-relaxed">확인 중…</p>
       <div class="flex flex-wrap justify-center gap-2 mt-5">
-        <button id="gate-reconnect" onclick="reconnect()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">다시 연결</button>
+        <button id="gate-reconnect" onclick="reconnect()" class="hidden px-5 py-2.5 rounded-xl bg-[#2B473D] border border-[#4C7264] hover:bg-[#4C7264] text-white text-sm font-bold">다시 연결</button>
         <button id="gate-pick" onclick="pickFolder()" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700">📂 폴더 선택</button>
       </div>
       <p class="text-xs text-slate-500 mt-4">회원가입 없이 무료 · 기록은 고른 폴더에 저장<br><a href="privacy.html" class="underline hover:text-slate-700">개인정보 안내</a></p>
@@ -431,7 +444,7 @@
   const pad = (n, k = 2) => String(n).padStart(k, '0');
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const stamp = () => { const d = new Date(); return `${today()}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}`; };
-  const DATA_DIR = 'GrowLog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
+  const DATA_DIR = 'growlog', DIRS = ['records', 'photos'], OLD_DIRS = ['기록', '사진']; // 글, 사진 폴더 이름
   let [POST_DIR, PHOTO_DIR] = DIRS;
   const MAX_PHOTOS = 30, MAX_EDGE = 1920, JPG_Q = 0.85, PF_PER = 10;
   const LS_KEY = 'growlog';
@@ -499,7 +512,7 @@
   const FIRST_MSG = `키운 만큼 남는 재배 일지
     <span class="block mt-5 mb-2 font-bold text-slate-800">기록을 저장할 폴더만 정하면 시작됩니다</span>
     <span class="block text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5">${[
-      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더를 만들어 고릅니다 <span class="text-slate-500 whitespace-nowrap">(예: GrowLog)</span>', '물어보면 <b>허용</b>을 누릅니다'
+      '아래 <b>폴더 선택</b>을 누릅니다', '새 폴더 <b>growlog</b>를 만들어 고릅니다', '물어보면 <b>허용</b>을 누릅니다'
     ].map((t, i) => `<span class="flex gap-2.5"><b class="text-emerald-700">${i + 1}</b><span>${t}</span></span>`).join('')}</span>
     <span class="block mt-2 text-xs text-slate-500">전에 쓰던 폴더가 있으면 그 폴더를 고르세요</span>`;
   function showGate(msg, opts) {
@@ -507,7 +520,7 @@
     if (!msg) { g.classList.add('hidden'); return; }
     g.classList.remove('hidden'); $('gate-msg').innerHTML = msg;
     $('gate-reconnect').classList.toggle('hidden', !(opts && opts.reconnect));
-    const first = !!(opts && opts.first), main = ['bg-emerald-600', 'hover:bg-emerald-700', 'text-white', 'font-bold', 'w-full'], sub = ['border', 'border-slate-300', 'hover:bg-slate-50', 'text-slate-700', 'font-semibold'];
+    const first = !!(opts && opts.first), main = ['bg-[#2B473D]', 'border-[#4C7264]', 'hover:bg-[#4C7264]', 'text-white', 'font-bold', 'w-full'], sub = ['border-slate-300', 'hover:bg-slate-50', 'text-slate-700', 'font-semibold'];
     main.forEach(c => $('gate-pick').classList.toggle(c, first)); sub.forEach(c => $('gate-pick').classList.toggle(c, !first)); // 처음엔 폴더 선택이 할 일 하나뿐이므로 크게
   }
   async function init() {
@@ -516,15 +529,30 @@
     let h = null; try { h = await idbDo('handles', 'readonly', s => s.get('data')); } catch (e) { h = null; }
     if (!h) { showGate(FIRST_MSG, { first: true }); return; }
     let st = 'prompt'; try { st = await h.queryPermission({ mode: 'readwrite' }); } catch (e) { /* prompt */ }
-    if (st === 'granted') { await useFolder(h); return; }
+    if (st === 'granted') { try { await useFolder(h); } catch (e) { toast(e.message, 'error'); } return; }
     rememberedHandle = h;
     showGate(`기억된 폴더: <b>${esc(h.name)}</b><br>“다시 연결”을 눌러 주세요.<br><b>방문할 때마다 허용</b>을 고르면 다음부터 바로 열립니다.`, { reconnect: true });
   }
+  // 연결한 폴더가 지워지거나 옮겨졌으면 빈 기록장처럼 보이지 않게 여기서 멈추고 다시 고르게 함
+  let lost = false, syncAfter = false; // 폴더가 없어짐 · 그래서 Sync를 멈춤 (다시 고르면 이어서 함)
+  async function folderThere() {
+    if (mode !== 'folder') return;
+    try { for await (const n of dataHandle.keys()) break; }
+    catch (e) {
+      if (!isNotFound(e)) throw e;
+      console.error(e); lost = true; $('folder-status').textContent = '폴더 없음';
+      showGate(`연결했던 폴더 <b>${esc(dataHandle.name)}</b>가 없어졌습니다.
+        <span class="block mt-4 text-left rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 space-y-1.5"><span class="block"><b>지웠다면</b> 새 폴더를 고르세요. Sync를 쓰셨다면 이어서 구글 드라이브의 기록을 받습니다.</span><span class="block"><b>옮겼다면</b> 옮긴 폴더를 고르세요.</span></span>`, { first: true });
+      throw new Error('연결했던 폴더가 없어져 멈췄습니다.');
+    }
+  }
   // 오래 다른 앱에 갔다 오면 크롬이 폴더 허용을 거둬 감 → 단추를 누른 김에 다시 물어봄
   async function access() {
-    if (mode !== 'folder' || !dataHandle.queryPermission || await dataHandle.queryPermission({ mode: 'readwrite' }) === 'granted') return;
+    if (mode !== 'folder') return;
+    if (!dataHandle.queryPermission || await dataHandle.queryPermission({ mode: 'readwrite' }) === 'granted') return folderThere();
     let ok = false; try { ok = await dataHandle.requestPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { console.error(e); }
     if (!ok) throw new Error('폴더 사용을 허용해야 합니다. 한 번 더 누르고 “허용”을 골라 주세요. 쓰던 내용은 그대로 있습니다.');
+    await folderThere();
   }
   window.reload = async function () { try { await access(); await loadAll(); } catch (e) { toast(e.message, 'error'); } };
   window.reconnect = async function () {
@@ -533,23 +561,39 @@
       await useFolder(rememberedHandle);
     } catch (e) { toast(e.message, 'error'); }
   };
+  // 고른 폴더 안의 "growlog"에만 씀. 전에 쓰던 폴더(예전 이름 GrowLog 포함)가 있으면 이어 써서 기록이 갈라지지 않게 함
+  async function dataDir(picked) {
+    const is = h => h.name.toLowerCase() === DATA_DIR, found = is(picked) ? [picked] : [];
+    for await (const h of picked.values()) if (h.kind === 'directory' && is(h)) found.push(h);
+    if (found.length > 1) for (const h of found) for (const d of [DIRS[0], OLD_DIRS[0]]) if ((await FolderStore(h).list(d)).some(n => /\.json$/i.test(n))) return h; // 여럿이면 글이 있는 쪽
+    return found[0] || picked.getDirectoryHandle(DATA_DIR, { create: true });
+  }
   window.pickFolder = async function () {
     if (!('showDirectoryPicker' in window)) { toast('이 브라우저는 폴더 저장을 지원하지 않아 브라우저 안에 저장합니다.', 'info'); return; }
     try {
-      const picked = await window.showDirectoryPicker({ id: 'growlog', mode: 'readwrite' });
+      const picked = await window.showDirectoryPicker({ id: 'growlog', mode: 'readwrite', startIn: 'documents' });
       if ((await picked.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('폴더 사용을 허용하지 않았습니다.');
-      // 고른 폴더 안의 "GrowLog" 폴더에만 쓴다 (고른 폴더가 바로 그 폴더면 그대로)
-      const h = picked.name === DATA_DIR ? picked : await picked.getDirectoryHandle(DATA_DIR, { create: true });
-      if (store && !await leaveForm()) closeForm(); // 쓰던 글은 앞 폴더에 저장. 못 하면 임시 보관만
+      const h = await dataDir(picked);
+      const back = lost, was = cur && cur.id;
+      if (back) { putDraft(); closeForm(); } else if (store && !await leaveForm()) closeForm(); // 쓰던 글은 앞 폴더에 저장. 못 하면 임시 보관만
       try { await idbDo('handles', 'readwrite', s => s.put(h, 'data')); } catch (e) { /* 기억 실패해도 이번엔 사용 */ }
       await useFolder(h);
+      if (back) await afterLost(was);
     } catch (e) { if (e.name !== 'AbortError') toast(e.message, 'error'); }
   };
+  // 없어진 폴더 대신 새 폴더를 고른 뒤: 하려던 Sync를 이어서 하고, 쓰던 글이 있으면 다시 엶
+  async function afterLost(was) {
+    const go = syncAfter; syncAfter = false;
+    if (go ? token && token.exp > Date.now() + 60000 || await ask('폴더를 연결했습니다', '이어서 Sync를 합니다. 구글 드라이브의 기록을 이 폴더로 받습니다.')
+      : !crops.length && syncMemo().at && await ask('폴더를 연결했습니다', '이 폴더에는 기록이 없습니다. Sync로 구글 드라이브의 기록을 받을까요?')) await syncDrive();
+    cur = crops.find(c => c.id === was) || cur; renderCrops(); render(); loadRest(cur);
+    resumed = false; await resumeDraft();
+  }
   async function useFolder(h) {
-    dataHandle = h; store = FolderStore(h); mode = 'folder';
+    lost = false; dataHandle = h; store = FolderStore(h); mode = 'folder';
     written.clear(); backedUp.clear();
     $('folder-status').textContent = `연결됨 (${h.name})`;
-    $('dir-name').textContent = h.name;
+    $('dir-name').textContent = h.name; document.querySelectorAll('.dir-root').forEach(x => { x.textContent = h.name; });
     $('sync-bar').classList.remove('hidden'); $('browser-bar').classList.add('hidden');
     showGate(null);
     await loadAll();
@@ -578,6 +622,7 @@
   }
   const linkOf = j => ({ link: Array.isArray(j.link) ? j.link.map(String) : undefined, lu: j.lu || 0 });
   window.loadAll = async function () {
+    await folderThere();
     const names = await pickDirs(), list = [], bad = [];
     await Promise.all(names.map(async n => { // 기록장을 한꺼번에 읽음
       const path = `${POST_DIR}/${n}`;
@@ -1391,7 +1436,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
 
   // ------------------------------------------------------------------
   // Sync: 구글 드라이브와 맞추기 (버튼을 누를 때만, 웹 주소로 열었을 때만)
-  //   내 드라이브/Grow Log/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
+  //   내 드라이브/growlog/{records, photos, deleted}  — 글 1건 = 파일 1개, 사진 1장 = 파일 1개
   //   권한 drive.file: 이 앱이 만든 파일만 볼 수 있음. 로그인 열쇠는 저장하지 않음(창을 닫으면 사라짐)
   //   규칙: 양쪽을 합침 · 같은 글은 나중에 고친 것(u) · 고친 때가 같은데 내용이 다르면 둘 다 남김
   //         지운 글은 다른 쪽에서도 보관함으로 · 글 번호가 겹치면 뒤의 것을 새 번호로
@@ -1468,12 +1513,12 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
   async function listDrive() {
     const R = { dir: {}, post: {}, photo: {}, names: {}, links: {} }; let page = '';
     do {
-      const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,appProperties,parents)' });
+      const q = new URLSearchParams({ q: "trashed=false and appProperties has { key='app' and value='growlog' }", pageSize: '1000', fields: 'nextPageToken,files(id,name,appProperties,parents)' });
       if (page) q.set('pageToken', page);
       const j = await (await gfetch('/drive/v3/files?' + q)).json();
       for (const f of j.files || []) {
         const p = f.appProperties || {}, box = R[p.k]; if (!box) continue;
-        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [] };
+        const x = { id: f.id, n: p.n, h: p.h || '', u: Number(p.u || 0), no: Number(p.no || 0), del: p.del === '1', parents: f.parents || [], name: f.name || '' };
         const key = p.k === 'photo' ? `${p.n}/${p.h}` : p.n, y = box[key];
         if (!y || (p.k === 'photo' ? y.del && !x.del : !y.del && (x.del || x.u > y.u || (x.u === y.u && x.id < y.id)))) box[key] = x;
       }
@@ -1515,9 +1560,16 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       showSyncInfo(); showPending();
       const msg = [n.down && `받은 글 ${n.down}건`, n.up && `올린 글 ${n.up}건`, n.gone && `지운 글 ${n.gone}건`, n.photo && `사진 ${n.photo}장`, n.name && `작물 이름 ${n.name}개`, n.link && `품종 연결 ${n.link}개`].filter(Boolean).join(' · ');
       toast(msg ? `Sync를 마쳤습니다: ${msg}` : '이미 최신입니다 👍', 'success');
-    } catch (e) { console.error(e); toast(e.message, 'error'); }
+    } catch (e) { console.error(e); syncAfter = lost; toast(e.message, 'error'); }
     finally { syncing = false; m.classList.add('hidden'); m.classList.remove('flex'); }
   };
+
+  // 예전에 만든 "Grow Log" 폴더는 그대로 쓰고 이름만 바꿈 (글과 사진은 이름이 아니라 파일 id와 표시로 찾으므로 끊기지 않음)
+  async function renameRoot(x) {
+    if (!x || x.name === DATA_DIR || !/^grow ?log$/i.test(x.name)) return; // 사용자가 지은 이름은 그대로 둠
+    try { await sendJson(`/drive/v3/files/${x.id}?fields=id`, 'PATCH', { name: DATA_DIR }); }
+    catch (e) { if (!token) throw e; console.warn('드라이브 폴더 이름', e); } // 못 바꿔도 Sync는 그대로 됨. 다음에 다시 해 봄
+  }
 
   async function syncOnce(step, drive) {
     const bad = await loadAll();
@@ -1530,7 +1582,8 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
       if (!R.dir[n]) R.dir[n] = await (await sendJson('/drive/v3/files?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { app: 'growlog', k: 'dir', n }, ...(parent ? { parents: [parent] } : {}) })).json();
       return R.dir[n].id;
     };
-    const root = await dir('root', 'Grow Log'), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
+    await renameRoot(R.dir.root);
+    const root = await dir('root', DATA_DIR), dPost = await dir('post', DIRS[0], root), dPhoto = await dir('photo', DIRS[1], root), dDel = await dir('del', 'deleted', root); // 이미 있는 폴더는 이름(예전 한글)과 상관없이 표시(k, n)로 찾아 씀
     const retire = async x => { // 드라이브에서도 영구 삭제하지 않고 deleted 폴더로 옮김
       await sendJson(`/drive/v3/files/${x.id}?fields=id&addParents=${dDel}${x.parents.length ? '&removeParents=' + x.parents.join(',') : ''}`, 'PATCH', { appProperties: { del: '1' } }); x.del = true;
     };
@@ -1669,6 +1722,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
   }
   function toast(message, type = 'info') {
     const styles = { success: 'bg-emerald-800 text-white border-emerald-600', error: 'bg-rose-800 text-white border-rose-600', info: 'bg-slate-800 text-white border-slate-600' };
+    for (const x of $('toast-container').children) if (x.lastChild.textContent === String(message)) { x.remove(); break; } // 같은 알림은 하나만
     const t = document.createElement('div');
     t.className = `px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 ${styles[type] || styles.info}`;
     t.innerHTML = `<span aria-hidden="true">•</span><span>${esc(message)}</span>`;
@@ -1702,6 +1756,7 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
     el.addEventListener('focus', () => { fresh = true; el.select(); });
     el.addEventListener('click', () => { if (fresh) el.select(); fresh = false; });
   });
+  $('log-camera-input').onclick = () => { if (draftTimer) putDraft(); }; // 카메라를 쓰는 사이 브라우저가 화면을 닫아도 방금 친 글까지 남게
   addEventListener('pagehide', () => { if (draftTimer) putDraft(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && draftTimer) putDraft(); });
 
