@@ -6,3 +6,7 @@ records/
 photos/
 backup/
 *.bak
+
+# 내부 보고서와 도메인 기록
+research/
+도메인.md
