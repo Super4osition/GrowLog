@@ -33,6 +33,7 @@
         예전 판에서 만든 폴더(기록/, 사진/)가 있으면 그 이름을 그대로 씀 → pickDirs()
     - 폴더 저장을 못 하는 브라우저(파이어폭스·휴대폰 등)는 이 브라우저 안에 같은 구조로 저장
     - 글과 사진은 인터넷으로 보내지 않음. Sync 버튼을 누를 때만 구글에 로그인하고 구글 드라이브와 주고받음 (웹 주소로 열었을 때)
+    - AI 버튼을 누를 때만 그 글에 새로 붙인 사진을 구글 제미나이로 보냄. 열쇠는 이 브라우저에만 두고 기록·Sync·백업에 넣지 않음
   -->
   <script src="vendor/tailwind-3.4.17.js"></script>
   <style>
@@ -346,6 +347,10 @@
                 <input type="file" id="log-photo-input" accept="image/*" multiple onchange="handlePhotoFiles([...this.files]); this.value=''" class="hidden">
               </label>
               <div id="pf-photo-grid" class="grid grid-cols-3 gap-2 mt-2"></div>
+              <!-- AI: 붙인 사진을 보고 빈칸을 채움. 누를 때만, 새로 붙인 사진만 구글 제미나이로 보냄 -->
+              <div id="ai-box" class="hidden mt-3">
+                <button type="button" id="ai-btn" onclick="aiWrite()" class="w-full h-11 rounded-xl bg-[#2B473D] border border-[#4C7264] text-[#F3EBDA] font-bold text-sm disabled:opacity-60">AI</button>
+              </div>
             </div>
             <button onclick="savePost()" class="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
               <span aria-hidden="true">💾</span><span>완료</span>
@@ -390,11 +395,16 @@
         </div>
       </div>
     </section>
-    <p class="no-print pt-4 text-center text-xs text-slate-400"><a href="privacy.html" class="hover:text-slate-600 underline">개인정보 안내</a></p>
+    <p class="no-print pt-4 text-center text-xs text-slate-400"><a href="privacy.html" class="hover:text-slate-600 underline">개인정보 안내</a><button type="button" id="ai-rekey" onclick="aiKeyModal(true)" class="hidden ml-3 underline hover:text-slate-600">AI 열쇠</button></p>
     <div class="no-print pt-2 flex justify-center text-center text-xs text-slate-500">
       <!-- 버전: 웹에 올릴 때만 번호를 올리고, 새 버전을 목록 맨 위에 적음 (품종 추가는 번호를 올리지 않음) -->
       <details id="app-version">
-        <summary class="cursor-pointer select-none underline">버전 1.1 · 바뀐 점</summary>
+        <summary class="cursor-pointer select-none underline">버전 1.2 · 바뀐 점</summary>
+        <p class="mt-2 font-semibold text-slate-600">1.2 (2027-01-01)</p>
+        <ul class="list-disc pl-4 mt-1 space-y-0.5 text-left">
+          <li>글쓰기에 사진을 붙이고 [AI]를 누르면 측정값과 글을 채워 줍니다.</li>
+          <li>처음 한 번 구글의 무료 열쇠를 붙여 넣습니다. 열쇠는 그 기기에만 둡니다.</li>
+        </ul>
         <p class="mt-2 font-semibold text-slate-600">1.1 (2026-12-31)</p>
         <ul class="list-disc pl-4 mt-1 space-y-0.5 text-left">
           <li>휴대폰에서 글을 쓸 때 [바로 찍기]로 사진을 찍어 붙입니다.</li>
@@ -425,6 +435,25 @@
         <button id="gate-pick" onclick="pickFolder()" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-700">📂 폴더 선택</button>
       </div>
       <p class="text-xs text-slate-500 mt-4">회원가입 없이 무료 · 기록은 고른 폴더에 저장<br><a href="privacy.html" class="underline hover:text-slate-700">개인정보 안내</a></p>
+    </div>
+  </div>
+
+  <!-- AI 열쇠: 열쇠가 없거나 안 통할 때만 열림 -->
+  <div id="ai-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 text-sm text-slate-700">
+      <h3 id="ai-modal-title" class="text-lg font-bold text-slate-900 mb-3">AI 열쇠 (무료)</h3>
+      <p id="ai-modal-msg" class="hidden mb-3 font-semibold text-rose-700" role="alert"></p>
+      <ol class="space-y-2.5">
+        <li class="flex items-center gap-2.5"><b class="shrink-0 w-7 h-7 rounded-full bg-[#2B473D] text-[#F3EBDA] flex items-center justify-center">1</b><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold py-1">구글 열쇠 페이지 열기</a></li>
+        <li class="flex items-center gap-2.5"><b class="shrink-0 w-7 h-7 rounded-full bg-[#2B473D] text-[#F3EBDA] flex items-center justify-center">2</b><span class="flex flex-wrap items-center gap-1"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 h-8 px-2 rounded-full text-white text-xs font-bold whitespace-nowrap bg-[#424242]"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12.300 10H21.500l1.500 2-1.500 2H19.500v2.500h-3V14h-4.200a5.500 5.500 0 1 1 0-4z"/><circle cx="7" cy="12" r="1.600"/></svg>API 키 만들기</a><span class="inline-flex items-center gap-1 whitespace-nowrap select-none cursor-default"><span aria-hidden="true" class="text-xs">→</span><span class="inline-flex items-center gap-1 h-8 px-2 rounded-full text-white text-xs font-bold whitespace-nowrap bg-[#323232]">키 만들기</span></span><span class="inline-flex items-center gap-1 whitespace-nowrap select-none cursor-default"><span aria-hidden="true" class="text-xs">→</span><span class="inline-flex items-center gap-1 h-8 px-2 rounded-full text-white text-xs font-bold whitespace-nowrap bg-[#424242]">키 복사</span></span></span></li>
+        <li class="flex items-center gap-2.5"><b class="shrink-0 w-7 h-7 rounded-full bg-[#2B473D] text-[#F3EBDA] flex items-center justify-center">3</b><span>아래 칸에 붙여 넣기</span></li>
+      </ol>
+      <input type="password" id="ai-key" autocomplete="off" spellcheck="false" placeholder="여기에 붙여 넣기" aria-label="제미나이 열쇠" class="mt-3 w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#2B473D]">
+      <p class="mt-3 text-xs text-slate-500 leading-relaxed break-keep">AI를 누르면 사진이 구글로 가고, 구글 제품 개선에 쓰입니다. 얼굴 사진은 빼 주세요.</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" id="ai-forget" onclick="aiForget()" class="hidden px-4 py-2 rounded-xl text-sm font-medium text-rose-700 hover:bg-rose-50">열쇠 지우기</button>
+        <button type="button" onclick="aiKeyModal(false)" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">닫기</button>
+      </div>
     </div>
   </div>
 
@@ -843,6 +872,7 @@
           <button type="button" onclick="movePhoto(${i},1)" class="px-1.5" title="뒤로">▶</button>
         </div>
       </div>`).join('');
+    $('ai-box').classList.toggle('hidden', !pfPhotos.some(p => p.blob));
     $('log-photo-placeholder').querySelector('p').textContent = pfPhotos.length ? `사진 ${pfPhotos.length}장 · 더 끌어다 놓거나 클릭해서 추가` : '사진을 끌어다 놓거나 클릭해서 고르기 (여러 장 가능)';
   }
   window.movePhoto = (i, d) => { const j = i + d; if (j < 0 || j >= pfPhotos.length) return; [pfPhotos[i], pfPhotos[j]] = [pfPhotos[j], pfPhotos[i]]; renderPhotoGrid(); touchDraft(); };
@@ -976,7 +1006,7 @@
     if (!cur) { toast('먼저 오른쪽 위 [＋ 새 작물]로 작물 이름을 적어 주세요.', 'error'); return; }
     const used = stageList();
     $('stage-options').innerHTML = [...used, ...STAGE_HINTS.filter(s => !used.includes(s))].map(s => `<option value="${esc(s)}">`).join('');
-    FIELDS.forEach(id => { $(id).value = ''; $(id).classList.remove('carried'); });
+    FIELDS.forEach(id => { $(id).value = ''; $(id).classList.remove('carried'); delete $(id).dataset.ai; });
     pfPhotos = []; pfEditId = null;
     const e = editId && cur.posts.find(p => p.id === editId);
     if (e) {
@@ -1074,6 +1104,101 @@
     } catch (e) { console.error(e); toast('저장하지 못했습니다: ' + e.message, 'error'); return false; }
     finally { saving = false; if (formOpen()) putDraft(); }
   }
+
+  // ------------------------------------------------------------------
+  // AI: 새로 붙인 사진을 제미나이(무료 열쇠)가 보고 빈칸을 채움. 직접 적은 칸은 그대로 두고, 사진에 없는 값은 이어받은 값이 남음
+  // 이미 저장된 사진은 보내지 않음 (구글 드라이브에서 받은 사진일 수 있음 → privacy.html 3번의 약속)
+  // ------------------------------------------------------------------
+  const AI_MODEL = 'gemini-3.5-flash-lite', AI_KEY = 'growlog-ai-key', AI_TIMES = 'growlog-ai-times';
+  const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const lsSet = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* 이번만 씀 */ } };
+  let aiKey = lsGet(AI_KEY), aiBusy = false, aiKeyLen = 0;
+  const aiRekey = () => $('ai-rekey').classList.toggle('hidden', !aiKey); // 화면 맨 아래의 작은 글자. 열쇠가 있을 때만
+  window.aiKeyModal = (on, msg = '') => {
+    const m = $('ai-modal'); m.classList.toggle('hidden', !on); m.classList.toggle('flex', !!on); aiRekey(); $('ai-key').value = ''; aiKeyLen = 0; if (!on) return;
+    $('ai-modal-msg').textContent = msg; $('ai-modal-msg').classList.toggle('hidden', !msg); $('ai-forget').classList.toggle('hidden', !aiKey);
+  };
+  window.aiForget = () => { aiKey = ''; lsSet(AI_KEY, ''); aiKeyModal(false); toast('이 기기에서 AI 열쇠를 지웠습니다.', 'info'); };
+  function aiTakeKey() { // 붙여 넣으면 창을 닫고 바로 이어서 씀
+    const k = $('ai-key').value.trim(); if (!k) return;
+    if (k.length < 30 || /[^\x21-\x7e]/.test(k)) return aiKeyModal(true, '열쇠가 아닌 것 같습니다. 다시 복사해 붙여 넣어 주세요.');
+    aiKey = k; lsSet(AI_KEY, k); aiKeyModal(false);
+    if (formOpen() && pfPhotos.some(p => p.blob)) aiWrite(); else toast('AI 열쇠를 넣었습니다.', 'success');
+  }
+  const AI_PROMPT = `너는 스마트팜 재배일지를 대신 쓰는 사람이다. 사진은 모두 같은 날 찍었다.
+직접 보이는 것만 쓴다. 안 보이는 숫자는 null로 둔다. 숫자, 품종, 원인을 지어내지 않는다.
+숫자:
+- temp, humidity: 온습도계의 지금 값(가장 큰 숫자). 최저·최고 값과 헷갈리지 않는다.
+- ecValue와 ecUnit: EC 측정기 화면의 숫자와 단위를 그대로 적는다. 단위가 ppm이면 둘 다 null.
+- ph: pH 측정기의 값. waterTemp: EC·pH 측정기에 함께 나온 물 온도.
+- 막대 일곱 개로 된 전자시계 글자다. 한 자리씩 본다. 0은 가운데 가로막대가 없고 6과 8은 있다. 비친 불빛은 막대가 아니다.
+글은 쉬운 한국어로 짧게 쓰고 번호는 붙이지 않는다.
+- task: 이날 한 일 제목, 15자 안팎
+- memo: 생육 관찰 1~6줄. 한 줄에 "대상 : 본 것". 사진에 보이는 잎의 색, 모양, 크기 차이, 빈 구멍, 뿌리의 색, 굵기, 길이, 잔뿌리를 쓴다. "잘 자라고 있음"처럼 뭉뚱그리지 않는다. 작물이 안 보이면 빈 목록
+- issue: 누런 잎, 마른 잎, 시든 포기 같은 눈에 띄는 이상과 그 위치. 없으면 빈 목록`;
+  const AI_SCHEMA = (() => {
+    const N = { type: 'NUMBER', nullable: true }, L = { type: 'ARRAY', items: { type: 'STRING' } };
+    const properties = { temp: N, humidity: N, ecValue: N, ecUnit: { type: 'STRING', nullable: true, enum: ['µS/cm', 'mS/cm', 'dS/m'] }, ph: N, waterTemp: N, memo: L, issue: L, task: { type: 'STRING' } };
+    return { type: 'OBJECT', properties, required: Object.keys(properties) };
+  })();
+  const b64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+  const aiTimes = () => { try { return JSON.parse(lsGet(AI_TIMES)) || []; } catch (e) { return []; } };
+  function aiUsual(n) { // 이 기기에서 잰, 비슷한 장수의 최근 10번 가운데 값(초). 잰 적이 없으면 null
+    const a = aiTimes().filter(x => Math.abs(x.n - n) <= 2).slice(-10).map(x => x.sec).sort((x, y) => x - y);
+    return a.length ? Math.max(1, Math.round(a[a.length >> 1])) : null;
+  }
+  async function aiAsk(blobs) { // 못 하면 쉬운 말로 된 Error
+    const parts = (await Promise.all(blobs.map(b64))).map(data => ({ inlineData: { mimeType: 'image/jpeg', data }, mediaResolution: { level: 'MEDIA_RESOLUTION_HIGH' } }));
+    const fail = (m, badKey) => { throw Object.assign(new Error(m), { badKey }); };
+    let res, j;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent`, {
+        method: 'POST', signal: AbortSignal.timeout(60000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiKey },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [...parts, { text: AI_PROMPT }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: AI_SCHEMA, thinkingConfig: { thinkingLevel: 'LOW' } } })
+      });
+      j = await res.json();
+    } catch (e) { fail(e.name === 'TimeoutError' ? '1분이 지나도 답이 없습니다. 잠시 뒤 다시 눌러 주세요.' : '구글에 연결하지 못했습니다. 인터넷을 확인해 주세요.'); }
+    if (!res.ok) {
+      if (/API_KEY|API key/i.test(JSON.stringify(j)) || res.status === 401) fail('열쇠가 맞지 않습니다. 다시 복사해 붙여 넣어 주세요.', true);
+      fail(res.status === 429 ? '무료 횟수를 다 썼거나 너무 빨리 눌렀습니다. 잠시 뒤 다시 눌러 주세요.' : res.status >= 500 ? '구글 쪽이 바쁩니다. 잠시 뒤 다시 눌러 주세요.' : `AI가 답하지 못했습니다. (${res.status})`);
+    }
+    try { return JSON.parse(j.candidates[0].content.parts.filter(p => !p.thought).map(p => p.text || '').join('')); }
+    catch (e) { fail('AI의 답을 읽지 못했습니다. 다시 눌러 주세요.'); }
+  }
+  function aiFill(d) { // 비었거나, 이어받았거나, 앞서 AI가 채운 칸에만 넣음. 넣은 칸 수를 돌려줌
+    const num = (x, n) => x == null || !isFinite(x) ? '' : String(Number(Number(x).toFixed(n)));
+    const lines = a => (Array.isArray(a) ? a : []).map(x => String(x).replace(/^\d+[.)]\s+/, '').trim()).filter(Boolean).map((x, i) => `${i + 1}. ${x}`).join('\n');
+    const ec = d.ecValue == null ? null : d.ecUnit === 'µS/cm' || d.ecValue > 20 ? d.ecValue / 1000 : d.ecValue; // 저장은 dS/m (= mS/cm)
+    const put = { 'log-temp': num(d.temp, 1), 'log-wtemp': num(d.waterTemp, 1), 'log-humidity': num(d.humidity, 0), 'log-ec': num(ec, 2), 'log-ph': num(d.ph, 2), 'log-task': String(d.task || '').trim(), 'log-memo': lines(d.memo), 'log-issue': lines(d.issue) };
+    for (const [id, , lo, hi] of LIMITS) if (put[id] && !(Number(put[id]) >= lo && Number(put[id]) <= hi)) put[id] = ''; // 있을 수 없는 값은 안 넣음
+    let n = 0;
+    for (const [id, x] of Object.entries(put)) {
+      const el = $(id); if (!x || el.validity.badInput || !(el.value === '' || el.classList.contains('carried') || el.value === el.dataset.ai)) continue;
+      el.value = x; el.dataset.ai = el.value; el.classList.remove('carried'); n++;
+    }
+    return n;
+  }
+  window.aiWrite = async function () {
+    if (aiBusy || !formOpen()) return;
+    if (!aiKey) return aiKeyModal(true);
+    const no = formNo, btn = $('ai-btn'); let timer = null; aiBusy = true; btn.disabled = true;
+    try {
+      await waitPhotos(); if (no !== formNo) return;
+      let blobs = pfPhotos.filter(p => p.blob).map(p => p.blob); const n = blobs.length; if (!n) return;
+      const t0 = Date.now(), usual = aiUsual(n), tick = () => { btn.textContent = `AI · ${Math.floor((Date.now() - t0) / 1000)}초${usual ? ` / 보통 ${usual}초` : ''}`; };
+      tick(); timer = setInterval(tick, 250);
+      if (n > 12) { const small = []; for (const b of blobs) small.push(await shrinkImage(b, 1280)); blobs = small; } // 사진이 많으면 더 줄여 보냄
+      const d = await aiAsk(blobs);
+      lsSet(AI_TIMES, JSON.stringify([...aiTimes(), { n, sec: Math.round((Date.now() - t0) / 100) / 10 }].slice(-60)));
+      if (no !== formNo) return; // 그 사이 저장했거나 다른 글로 넘어갔으면 버림
+      const filled = aiFill(d); putDraft();
+      if (filled) { toast('AI가 썼습니다. 틀린 곳은 고치고 [완료]를 누르세요.', 'success'); $('pf-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      else toast('사진에서 새로 채울 것을 찾지 못했습니다.', 'info');
+    } catch (e) {
+      console.error(e); if (e.badKey) { aiKey = ''; lsSet(AI_KEY, ''); } // 틀린 열쇠는 지우고 안내를 다시 보여 줌
+      if (no === formNo) { if (e.badKey) aiKeyModal(true, e.message); else toast(e.message, 'error'); }
+    } finally { clearInterval(timer); aiBusy = false; btn.disabled = false; btn.textContent = 'AI'; }
+  };
 
   const nameUsed = (c, n, but) => c.posts.some(p => p !== but && (p.photos || []).includes(n));
   async function dropPhoto(c, n, e) { if (!nameUsed(c, n, e)) { await moveToDeleted(`${PHOTO_DIR}/${c.id}/${n}`); idbDo('handles', 'readwrite', s => s.delete(`thumb/${c.id}/${n}`)).catch(() => {}); } }
@@ -1746,6 +1871,9 @@ const h = Math.max(5, Y(p.r[0]) - y); g += `<rect class="band" x="${x}" y="${p.r
     vv.addEventListener('resize', () => { if (vv.height < h - 100) later(); h = vv.height; }); // 많이 줄었으면 자판이 올라온 것
   })();
 
+  aiRekey();
+  $('ai-key').addEventListener('input', e => { const n = e.target.value.length, jump = n - aiKeyLen; aiKeyLen = n; if (jump >= 20) aiTakeKey(); }); // 한꺼번에 들어오면 붙여 넣은 것
+  $('ai-key').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aiTakeKey(); } });
   $('pf-form-card').addEventListener('input', e => { e.target.classList.remove('carried'); touchDraft(); });
   $('log-light-unit').onchange = () => { if ($('log-light').classList.contains('carried')) { $('log-light').value = ''; touchDraft(); } }; // 이어받은 값은 다른 단위의 값이므로 비움
   $('stage-open').onclick = () => { const el = $('log-stage'); el.focus(); try { el.showPicker(); } catch (e) { /* 목록을 못 여는 브라우저는 칸만 고름 */ } };
